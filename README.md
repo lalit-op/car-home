@@ -40,7 +40,8 @@ Do this while parked. These are the basic steps. The [setup guide](https://carho
 
 1. On the display, download the `.apk` file from [Releases](https://github.com/mrtanmaypandey/car-home/releases/latest), or copy it to a USB stick.
 2. Open the file and allow installing from that source when asked.
-3. Open Car Home. Its **Settings** page shows what to allow: location, song names, and using it as the home screen.
+3. Open Car Home. It asks whether to make it your home screen. Tap **Yes, use Car Home** and do what it tells you to tap next.
+4. On its **Settings** page, allow location and song names if you want them.
 
 ### Update
 

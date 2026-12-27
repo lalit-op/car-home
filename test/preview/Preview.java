@@ -33,6 +33,7 @@ public class Preview {
         DriveService.log = new Logic.DriveLog();
         DriveService.kmh = 0;
         weather(21, 0, 5000, 62, false);
+        Home.on = true; Home.way = Home.LIST;
         Auto.on = Auto.here = Auto.live = Install.busy = Install.newest = false; Install.percent = -1; Install.app = ""; Auto.app = Auto.APP;
     }
 
@@ -112,7 +113,8 @@ public class Preview {
             base(); shot(n + "-home", z[0], z[1]);
             for (String sheet : new String[] {"All apps", "Air quality", "Choose your car", "Work"}) { base(); shot(n + "-" + sheet.toLowerCase().replace(' ', '-'), z[0], z[1], sheet); }
             base(); Fuel.here = false; drive(94, 38.4); Context.P.m.put("limit", 90); Logic.units = Logic.METRIC; shot(n + "-driving", z[0], z[1]);
-            base(); Context.P.m.remove("set up"); Media.on = false; Context.P.m.put("nogps", true); Weather.W = null; shot(n + "-first-start", z[0], z[1]);
+            base(); Context.P.m.remove("set up"); Media.on = false; Context.P.m.put("nogps", true); Weather.W = null; Home.on = false; Context.P.m.put("home asked", true); shot(n + "-first-start", z[0], z[1]);
+            for (int way = 0; way < 3; way++) { base(); Context.P.m.remove("set up"); Home.on = false; Home.way = way; Context.P.m.put("light", way == 1); shot(n + "-home-popup-" + way, z[0], z[1]); }
             base(); shot(n + "-about", z[0], z[1], "All apps", "Settings", "About and privacy, Open");
             base(); Auto.on = true; shot(n + "-auto-new", z[0], z[1]);
             base(); Auto.on = Auto.here = Auto.live = true; shot(n + "-auto-on", z[0], z[1]);
@@ -143,8 +145,38 @@ public class Preview {
         }
     }
 
+    static void check(boolean ok, String what) { if (!ok) { bad = true; System.out.println(what); } }
+
+    static HomeActivity open(int w, int h) throws Exception { HomeActivity a = new HomeActivity(); a.onCreate(null); turn(a, w, h); a.onResume(); turn(a, w, h); return a; }
+
+    static void tap(HomeActivity a, String label) throws Exception { View v = find(a.content, label); v.click.onClick(v); turn(a, 1280, 660); }
+
+    /** The question about the home screen: asked once, kept while the display turns, and never when there is no need. */
+    static void question() throws Exception {
+        String yes = "Yes, use Car Home";
+        base(); check(find(open(1280, 660).content, yes) == null, "Asked although it is the home screen");
+        Home.on = false;
+        HomeActivity a = open(1280, 660);
+        check(find(a.content, yes) != null, "Not asked");
+        turn(a, 768, 964);
+        check(find(a.content, yes) != null, "Question lost when turned");
+        turn(a, 1280, 660);
+        tap(a, "Not now");
+        check(find(a.content, yes) == null, "Not closed");
+        check(find(open(1280, 660).content, yes) == null, "Asked twice");
+        tap(a, "All apps"); tap(a, "Settings"); tap(a, "Home screen, Choose");
+        check(find(a.content, yes) != null, "Not asked from Settings");
+        Home.asks = 0; tap(a, yes);
+        check(Home.asks == 1 && find(a.content, yes) == null, "Yes doesn't ask Android");
+        base(); Home.on = false; a = open(1280, 660); Home.on = true; a.onPause(); a.onResume();
+        check(find(a.content, yes) == null, "Question stays after it became the home screen");
+        base(); Home.on = false; drive(46, 12.3);
+        check(find(open(1280, 660).content, yes) == null, "Asked while driving");
+    }
+
     static void looks() throws Exception {
         turned();
+        question();
         base(); Context.P.m.put("light", true); Context.P.m.put("car colour", 5); shot("light", 1280, 660);
         base(); drive(46, 12.3); shot("driving", 1280, 660);
         base(); Fuel.here = false; Context.P.m.put("light", true); Context.P.m.put("car shape", 1); Context.P.m.put("car colour", 4); shot("no-fuel-log", 1280, 660);

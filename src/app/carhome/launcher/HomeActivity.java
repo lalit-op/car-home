@@ -52,7 +52,8 @@ import java.util.concurrent.Executors;
 
 /** The home screen. All positions are in the units of {@link Logic.Grid}, which fits them to any display. */
 public class HomeActivity extends Activity {
-    private static final int LOCATION = 1, PICTURE = 2, SOUND = 3;
+    private static final int LOCATION = 1, PICTURE = 2, SOUND = 3, HOME = 4;
+    private static final String NO_PAGE = "Press the home button and choose Car Home";
     private static final int[] LIMITS = {0, 40, 50, 60, 70, 80, 90, 100, 110, 120, 130};
 
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -74,6 +75,8 @@ public class HomeActivity extends Activity {
     private View aqiStripe, wxPanel, weatherTile, muteTile;
     private FrameLayout sheet;
     private String sheetName;
+    /** The question whether Car Home may be the home screen. In front of everything else, and null when it is not asked. */
+    private FrameLayout offer;
 
     private Media media;
     private Fuel fuel;
@@ -122,6 +125,8 @@ public class HomeActivity extends Activity {
         else if ("All apps".equals(open)) openApps();
         else if ("Settings".equals(open)) openSettings();
         else if (Auto.NAME.equals(open)) openAuto();
+        // Asked once, and never on the move. After that it is a line in Settings.
+        if (offer == null && !Store.prefs(this).getBoolean("home asked", false) && DriveService.trip.mode != Logic.Trip.DRIVE && !Home.on(this)) offerHome();
     }
 
     private Typeface font(String file, String otherwise) {
@@ -144,6 +149,7 @@ public class HomeActivity extends Activity {
             if (other) { build(); fitTag(); }
             if (settings) openSettings();
         }
+        if (offer != null && Home.on(this)) closeOffer();
         Auto.onChange = this::showAuto;
         if (Auto.NAME.equals(sheetName)) openAuto();
         showAuto();
@@ -184,7 +190,7 @@ public class HomeActivity extends Activity {
 
     private boolean located() { return checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED; }
 
-    @Override public void onBackPressed() { closeSheet(); }
+    @Override public void onBackPressed() { if (offer != null) closeOffer(); else closeSheet(); }
 
     private final Runnable everySecond = new Runnable() {
         @Override public void run() {
@@ -444,6 +450,7 @@ public class HomeActivity extends Activity {
 
         frame.removeAllViews();
         frame.addView(root, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        if (offer != null) offerHome(); // Still waiting for an answer.
         gauge.driving(DriveService.trip.mode == Logic.Trip.DRIVE, false);
         showCar();
         showWeather();
@@ -910,6 +917,37 @@ public class HomeActivity extends Activity {
         text(s, "Weather and air quality from Open-Meteo.com", 32, h - 48, all - 64, 36, 20, medium, p.soft, Gravity.START);
     }
 
+    // ---- The question whether Car Home may be the home screen ----
+    private void offerHome() {
+        if (offer != null) frame.removeView(offer);
+        offer = new FrameLayout(this);
+        offer.setBackgroundColor(0xB3000000);
+        offer.setClickable(true); // Nothing behind it can be tapped.
+        frame.addView(offer, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        int all = Math.round((frame.getWidth() - frame.getPaddingLeft() - frame.getPaddingRight()) / grid.scale), high = Math.round((frame.getHeight() - frame.getPaddingTop() - frame.getPaddingBottom()) / grid.scale);
+        int w = 800, h = 376, way = Home.way(this);
+        FrameLayout card = panel(offer, (all - w) / 2, (high - h) / 2, w, h);
+        text(card, "Make Car Home your home screen?", 40, 32, w - 80, 60, 40, figures, p.ink, Gravity.START);
+        text(card, "It then opens by itself when the display starts.", 40, 104, w - 80, 34, 26, medium, p.soft, Gravity.START);
+        text(card, "Your old home screen stays on the display.", 40, 142, w - 80, 34, 26, medium, p.soft, Gravity.START);
+        text(card, way == Home.QUESTION ? "Next, tap Car Home, then Set as default." : way == Home.LIST ? "Next, tap Car Home, then Always." : "Next, choose Car Home in the display's settings.", 40, 196, w - 80, 36, 28, bold, p.accent, Gravity.START);
+        FrameLayout yes = panel(card, 40, 260, 460, 84), no = panel(card, 516, 260, w - 556, 84);
+        ((GradientDrawable) yes.getBackground()).setColor(p.accent);
+        ((GradientDrawable) no.getBackground()).setColor(p.line);
+        text(button(yes, "Yes, use Car Home", 0, 0, 460, 84, () -> {
+            closeOffer();
+            asked = SystemClock.elapsedRealtime();
+            if (!Home.ask(this, HOME)) say(NO_PAGE);
+        }), "Yes, use Car Home", 0, 0, 460, 84, 32, bold, p.panel, Gravity.CENTER);
+        text(button(no, "Not now", 0, 0, w - 556, 84, () -> { closeOffer(); say("You can change this in Settings"); }), "Not now", 0, 0, w - 556, 84, 32, bold, p.ink, Gravity.CENTER);
+    }
+
+    private void closeOffer() {
+        Store.prefs(this).edit().putBoolean("home asked", true).apply();
+        frame.removeView(offer);
+        offer = null;
+    }
+
     // ---- Settings, which is also the first thing a new user sees ----
     private int settingY;
 
@@ -921,14 +959,13 @@ public class HomeActivity extends Activity {
         scroll.setTag("list");
         scroll.addView(list);
         settingY = 0;
-        android.content.pm.ResolveInfo home = getPackageManager().resolveActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), PackageManager.MATCH_DEFAULT_ONLY);
-        boolean isHome = home != null && home.activityInfo.packageName.equals(getPackageName());
         setting(list, "Location", "For speed, distance and local weather", located() ? "On" : "Allow", () -> {
             asked = SystemClock.elapsedRealtime();
             if (!located()) requestPermissions(new String[] {Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION}, LOCATION);
         });
         setting(list, "Song names", "Needs notification access. No notification is read", media.allowed ? "On" : "Allow", this::allowSongs);
-        setting(list, "Home screen", "Open Car Home when the display starts", isHome ? "On" : "Choose", () -> { if (!go(new Intent(Settings.ACTION_HOME_SETTINGS)) && !go(new Intent(Settings.ACTION_SETTINGS))) say("Press the home button and choose Car Home"); });
+        boolean isHome = Home.on(this);
+        setting(list, "Home screen", "Open Car Home when the display starts", isHome ? "On" : "Choose", () -> { if (!isHome) offerHome(); else if (!Home.page(this)) say(NO_PAGE); });
         setting(list, Auto.NAME, "Maps, music and calls from an Android phone", Auto.on(this) ? "On" : "Set up", this::openAuto);
         int shape = Store.prefs(this).getInt("car shape", 0);
         setting(list, "Your car", "Shape and colour, or your own picture", shape < 0 ? "Your picture" : CarArt.COLOUR[Store.prefs(this).getInt("car colour", 1)] + " " + CarArt.SHAPE[shape].toLowerCase(Locale.ROOT).replace("suv", "SUV"), this::openCar);
@@ -1065,6 +1102,11 @@ public class HomeActivity extends Activity {
     }
 
     @Override protected void onActivityResult(int what, int result, Intent data) {
+        if (what == HOME) {
+            // As with location: an answer this quick means Android didn't ask, because it was refused before.
+            if (result != RESULT_OK && SystemClock.elapsedRealtime() - asked < 500 && !Home.page(this)) say(NO_PAGE);
+            return;
+        }
         if (result != RESULT_OK || data == null || data.getData() == null) return;
         android.net.Uri from = data.getData();
         background.execute(() -> {
