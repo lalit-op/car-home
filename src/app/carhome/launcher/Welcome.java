@@ -1,6 +1,9 @@
 package app.carhome.launcher;
 
+import android.content.BroadcastReceiver;
 import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
 import android.media.AudioAttributes;
 import android.media.AudioManager;
 import android.media.MediaPlayer;
@@ -12,12 +15,13 @@ import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
 import java.io.File;
 
-/** An optional greeting, once after the car starts. Skipped after a short stop and when muted. */
+/** An optional greeting, once after the car starts: when the display starts, or wakes up if it only sleeps while the car is off. Skipped after a short stop and when muted. */
 final class Welcome {
     static final int OFF = 0, SPOKEN = 1, OWN = 2, RECORDED = 3;
     private static final String LINE = "Welcome aboard. All systems are ready. Please fasten your seatbelt, and enjoy the drive.";
     /** Kept here while it plays, or Android may throw it away halfway. */
     private static MediaPlayer playing;
+    private static BroadcastReceiver waking;
     private Welcome() {}
 
     static File file(Context c) { return new File(c.getFilesDir(), "welcome"); }
@@ -27,9 +31,10 @@ final class Welcome {
     static void maybe(Context c) {
         int boot = Old.boot(c);
         boolean heard = Store.prefs(c).getInt("boot", -1) == boot;
-        Store.prefs(c).edit().putInt("boot", boot).apply();
+        if (heard) { woke(c); return; } // Some displays close every app before they sleep.
+        Store.prefs(c).edit().putInt("boot", boot).putLong("slept", slept()).apply();
         // Later than three minutes is not a startup: the app was just installed or restarted.
-        if (heard || choice(c) == OFF || SystemClock.elapsedRealtime() > 180000 || Store.prefs(c).getBoolean("muted", false)) return;
+        if (choice(c) == OFF || SystemClock.elapsedRealtime() > 180000 || Store.prefs(c).getBoolean("muted", false)) return;
         long alive = Store.prefs(c).getLong("alive", 0);
         Handler h = new Handler(Looper.getMainLooper());
         h.postDelayed(new Runnable() {
@@ -40,6 +45,31 @@ final class Welcome {
                 if (Logic.welcome(Store.now(), alive) && !Store.prefs(c).getBoolean("muted", false)) play(c, null);
             }
         }, 1500);
+    }
+
+    static void listen(Context any) {
+        if (waking != null) return;
+        waking = new BroadcastReceiver() { @Override public void onReceive(Context x, Intent i) { woke(any.getApplicationContext()); } };
+        any.getApplicationContext().registerReceiver(waking, new IntentFilter(Intent.ACTION_SCREEN_ON));
+    }
+
+    static void stop(Context any) {
+        if (waking != null) any.getApplicationContext().unregisterReceiver(waking);
+        waking = null;
+    }
+
+    /** How long the display has been asleep since it started, all together. Doesn't depend on its clock, and stands still while the car is on. */
+    private static long slept() { return SystemClock.elapsedRealtime() - SystemClock.uptimeMillis(); }
+
+    private static void woke(Context c) {
+        long now = slept(), before = Store.prefs(c).getLong("slept", now);
+        Store.prefs(c).edit().putLong("slept", now).apply();
+        if (choice(c) == OFF || !Logic.newDrive(before, now)) return;
+        // Time for the sound to wake up as well, and for GPS to tell a parked car from one on the road with its screen just switched on.
+        new Handler(Looper.getMainLooper()).postDelayed(() -> {
+            boolean ours = Obd.home || Home.on(c); // Not on a phone where Car Home is only being tried out.
+            if (ours && DriveService.kmh < 10 && !Store.prefs(c).getBoolean("muted", false)) play(c, null);
+        }, 3000);
     }
 
     /** failed runs when there is nothing on this display that can say it. */

@@ -117,6 +117,7 @@ public class HomeActivity extends Activity {
         if (Store.prefs(this).getBoolean("muted", false)) volume(true); // The power went while muted.
         Store.prefs(this).edit().putBoolean("muted", false).apply();
         Welcome.maybe(getApplicationContext());
+        Welcome.listen(this);
     }
 
     /** Lays the screen out again if the room for it changed: first start, turned, or split screen. */
@@ -185,6 +186,7 @@ public class HomeActivity extends Activity {
         if (muted) muted(false);
         audio().abandonAudioFocus(focus);
         Auto.stop(this);
+        Welcome.stop(this);
         Obd.stop();
         background.shutdown();
         super.onDestroy();
@@ -1051,7 +1053,7 @@ public class HomeActivity extends Activity {
             fitTag();
             openSettings();
         }));
-        setting(list, "Welcome voice", "Plays once when the car starts", new String[] {"Off", "Spoken", "Your recording", "Car Home voice"}[Welcome.choice(this)], this::openVoice);
+        setting(list, "Welcome voice", "Plays when the car starts", new String[] {"Off", "Spoken", "Your recording", "Car Home voice"}[Welcome.choice(this)], this::openVoice);
         setting(list, Picks.NAME, "Free video, music and file sharing apps", "Open", this::openPicks);
         updateValue = setting(list, "Update Car Home", "Version " + Install.version(this) + ". Gets the newest from GitHub", updateValue(), () -> Install.start(this, getPackageName()));
         setting(list, "About and privacy", "What leaves this display, and credits", "Open", this::openAbout);

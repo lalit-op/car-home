@@ -16,7 +16,7 @@ Car Home is a free home screen for aftermarket Android car displays. I made it b
 - Your car's shape and colour, or your own picture
 - Engine temperature, battery, fuel use and fault codes, if you add a small OBD-II plug
 - Light by day and dark by night
-- An optional welcome voice when the car starts: the recorded one, your display's own voice, or your own recording
+- An optional welcome voice when the car starts, or when the display wakes from a long sleep: the recorded one, your display's own voice, or your own recording
 - A page that installs and updates a few free apps for videos, music and file sharing
 
 You can use Car Home on its own. It then shows a clock and the distance you have driven. If you want fuel figures there, also install my other app, **[Fuel Log](https://github.com/mrtanmaypandey/fuel-log)**.
@@ -44,6 +44,22 @@ Do this while parked. These are the basic steps. The [setup guide](https://carho
 2. Open the file and allow installing from that source when asked.
 3. Open Car Home. It asks whether to make it your home screen. Tap **Yes, use Car Home** and do what it tells you to tap next.
 4. On its **Settings** page, allow location and song names if you want them.
+
+### Or let an AI assistant install it
+
+You need a Mac, Windows or Linux computer and an AI assistant that can run commands on it, such as Claude Code, Codex, Gemini CLI or Cursor. Paste this:
+
+```
+Install Car Home on my car display. Read https://raw.githubusercontent.com/mrtanmaypandey/car-home/main/AI-INSTALL.md and follow it one step at a time. Ask me before each change.
+```
+
+It gets the computer ready, notes your original home screen, installs Car Home and checks the result. You park the car, turn on USB debugging on the display and answer its questions. You can read [the guide it follows](AI-INSTALL.md) first.
+
+To go back, open the assistant in the same folder and ask it to bring back the original home screen:
+
+```
+Bring back the original home screen on my car display. Read https://raw.githubusercontent.com/mrtanmaypandey/car-home/main/AI-INSTALL.md and follow the part "Going back".
+```
 
 ### Update
 

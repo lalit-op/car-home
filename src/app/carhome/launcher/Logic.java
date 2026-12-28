@@ -392,6 +392,9 @@ final class Logic {
     /** Plays unless the car was off for under ten minutes. An unset clock says nothing about the gap, so it plays. */
     static boolean welcome(long now, long lastAlive) { return lastAlive == 0 || now < lastAlive || now - lastAlive >= 10 * 60000L; }
 
+    /** Whether the display slept for ten minutes or more between two readings of its total sleep. */
+    static boolean newDrive(long sleptBefore, long sleptNow) { return sleptNow - sleptBefore >= 10 * 60000L; }
+
     // ---- Words ----
     /** Both times already shifted to local time, so "yesterday" changes at midnight here. */
     static String ago(long now, long then) {

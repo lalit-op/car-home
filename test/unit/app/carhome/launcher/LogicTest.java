@@ -105,6 +105,7 @@ public class LogicTest {
     @Test public void welcomeVoice() {
         long now = 1_800_000_000_000L;
         assertTrue(Logic.welcome(now, 0)); assertFalse(Logic.welcome(now, now - 9 * 60000)); assertTrue(Logic.welcome(now, now - 10 * 60000)); assertTrue(Logic.welcome(1_640_000_000_000L, now));
+        assertFalse("stayed awake", Logic.newDrive(5000, 5000)); assertFalse("a short stop", Logic.newDrive(5000, 5000 + 9 * 60000)); assertTrue("overnight", Logic.newDrive(5000, 5000 + 9 * 3600000L));
     }
     @Test public void words() {
         assertEquals("1:05", Logic.timer(65_000)); assertEquals("1:01:05", Logic.timer(3_665_000)); assertEquals("0:00", Logic.timer(-5));
