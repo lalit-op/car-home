@@ -1,31 +1,50 @@
-# Car Home
+<div align="center">
+<a href="https://carhome.bytanmay.com"><img src="docs/banner.jpg" alt="Car Home: a light home screen for slow car displays. Free, with no ads and no accounts" width="100%"></a>
+<br><br>
+<a href="https://carhome.bytanmay.com/download"><img src="docs/button-download.png" height="64" alt="Download the newest version of Car Home"></a>&nbsp;&nbsp;
+<a href="https://carhome.bytanmay.com/setup"><img src="docs/button-setup.png" height="64" alt="Open the setup guide"></a>
+<br><br>
+<a href="https://github.com/mrtanmaypandey/car-home/releases"><img src="https://img.shields.io/github/downloads/mrtanmaypandey/car-home/total?color=c0222d&labelColor=1a1415&label=downloads" alt="Total downloads"></a>
+<a href="https://github.com/mrtanmaypandey/car-home/releases/latest"><img src="https://img.shields.io/github/v/release/mrtanmaypandey/car-home?color=c0222d&labelColor=1a1415&label=version" alt="Newest version"></a>
+<img src="https://img.shields.io/badge/Android-5.0%2B-c0222d?labelColor=1a1415&logo=android&logoColor=white" alt="Android 5.0 or newer">
+<img src="https://img.shields.io/badge/price-free-c0222d?labelColor=1a1415" alt="Free">
+</div>
 
-Car Home is a free home screen for aftermarket Android car displays. I made it because the one on my second-hand display was slow. It is under 1 MB, works on displays with little memory, and has no ads, accounts or tracking.
+Car Home is a free home screen for aftermarket Android car displays. I made it because the one on my second-hand display was slow. It is under 1 MB, works on displays with little memory, and has no ads, accounts or tracking. If you don't like it, uninstall it and your old home screen comes back.
 
-**Website: [carhome.bytanmay.com](https://carhome.bytanmay.com)** has step-by-step setup, a way to check your display, and tips for speeding up a slow one.
+<table>
+<tr><td width="50%" align="center"><img src="docs/before.webp" alt="The home screen the display came with: a clock, a record player and a car on a road"><br><b>Before:</b> as my display came</td><td width="50%" align="center"><img src="docs/after.webp" alt="Car Home: fuel gauge around a car, maps, music, weather, Mute and six buttons"><br><b>After:</b> with Car Home</td></tr>
+</table>
 
-![Car Home](fastlane/metadata/android/en-US/images/phoneScreenshots/1-home.png)
+**On this page:** [Features](#features) | [Video](#video) | [Install](#install) | [AI assistant install](#or-let-an-ai-assistant-install-it) | [Fixes](#if-something-doesnt-work) | [Privacy](#privacy) | [Support](#-support-the-developer)
 
-- Fuel left, mileage and monthly cost, if you also install Fuel Log
-- Speed while driving, with an optional warning above a limit you choose
-- One tap to your maps app, Work and Home
-- An Android Auto button if you want one, using the separate app Open Headunit
-- One music panel that controls whichever app is playing, and a big Mute button
-- Air quality and weather, with alerts for fog, rain, snow, ice and storms
-- Four buttons for the apps you choose. Hold one to change it
-- Your car's shape and colour, or your own picture
-- Engine temperature, battery, fuel use and fault codes, if you add a small OBD-II plug
-- Light by day and dark by night
-- An optional welcome voice when the car starts, or when the display wakes from a long sleep: the recorded one, your display's own voice, or your own recording
-- A page that installs and updates a few free apps for videos, music and file sharing
+## Features
 
-You can use Car Home on its own. It then shows a clock and the distance you have driven. If you want fuel figures there, also install my other app, **[Fuel Log](https://github.com/mrtanmaypandey/fuel-log)**.
+<table>
+<tr><td width="50%"><img src="docs/driving.webp" alt="Car Home while driving: the speed takes the car's place in the gauge"></td><td width="50%"><h3>Your speed when you drive</h3>The car slides away and your speed takes its place. Set a limit if you like, and the number turns red above it.</td></tr>
+<tr><td width="50%"><h3>Engine data</h3>Engine temperature, battery, fuel use and fault codes, if you add a small OBD-II plug. <a href="#engine-data">What you need</a>.</td><td width="50%"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/7-engine-data.png" alt="The Engine data page"></td></tr>
+</table>
+
+| | |
+|---|---|
+| **Maps** | One tap to your maps app, Work and Home |
+| **Music** | One panel that controls whichever app is playing, and a big Mute button |
+| **Weather** | Air quality and weather, with alerts for fog, rain, snow, ice and storms |
+| **Android Auto** | A button for it if you want one, using the separate app [Open Headunit](#android-auto) |
+| **Your buttons** | Four buttons for the apps you choose. Hold one to change it |
+| **Your car** | Its shape and colour, or your own picture |
+| **Day and night** | Light by day and dark by night |
+| **Welcome voice** | Optional, when the car starts or the display wakes from a long sleep: the recorded one, your display's own voice, or your own recording |
+| **Free apps** | A page that installs and updates [a few apps](#recommended-apps) for videos, music and file sharing |
+| **Fuel** | Fuel left, mileage and monthly cost, if you also install my other app, **[Fuel Log](https://github.com/mrtanmaypandey/fuel-log)** |
+
+Without Fuel Log, Car Home shows a clock and the distance you have driven. The layout adjusts to wide and upright screens:
 
 | Without Fuel Log | Upright displays |
 |---|---|
 | ![Without Fuel Log](fastlane/metadata/android/en-US/images/phoneScreenshots/5-no-fuel-log.png) | ![Upright](fastlane/metadata/android/en-US/images/phoneScreenshots/6-upright.png) |
 
-The app's own code drew these pictures, with sample data.
+The app's own code drew the pictures of Car Home, with sample data.
 
 ## Video
 
@@ -40,7 +59,7 @@ Jump to: [the developer options password](https://www.youtube.com/watch?v=Q1OTPQ
 You need a car display that runs Android 5.0 or newer. The layout adjusts to wide and upright screens of any size.
 Do this while parked. These are the basic steps. The [setup guide](https://carhome.bytanmay.com/setup) also covers USB, phone and computer.
 
-1. On the display, download the `.apk` file from [Releases](https://github.com/mrtanmaypandey/car-home/releases/latest), or copy it to a USB stick.
+1. On the display, open **carhome.bytanmay.com/download** in the browser. It downloads the newest version. You can also get the file from [Releases](https://github.com/mrtanmaypandey/car-home/releases/latest) and copy it to a USB stick.
 2. Open the file and allow installing from that source when asked.
 3. Open Car Home. It asks whether to make it your home screen. Tap **Yes, use Car Home** and do what it tells you to tap next.
 4. On its **Settings** page, allow location and song names if you want them.
@@ -142,7 +161,12 @@ Speed and distance come from GPS and fuel figures are estimates. Trust your car'
 
 ## ☕ Support the Developer
 
-Car Home is free. If it helps you, you can buy me a tea:
+I make Car Home on my own and give it away for free. If it made your drive better, you can donate any amount. All of it goes into two things:
+
+- **Car Home on the Play Store.** Google charges a one-time $25 for a developer account. I also have to make a separate version, because Google doesn't allow the app's own update and install buttons there.
+- **A Claude subscription.** Claude is the AI assistant I build Car Home with. With it, I can do months of work in hours, so fixes and new features reach your display sooner.
+
+The app stays free and complete whether you donate or not.
 
 [![Buy Me A Tea](https://img.shields.io/badge/Support-Buy%20Me%20A%20Tea-ffd500?style=for-the-badge&logoColor=black)](https://buymeatea.in/bytanmay)
 
