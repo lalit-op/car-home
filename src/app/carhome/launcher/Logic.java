@@ -332,6 +332,31 @@ final class Logic {
         return v.substring(1);
     }
 
+    /** The numbers a version starts with: "1.2" from "1.2-beta". "0" if there are none. */
+    static String version(String name) {
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("^v?(\\d{1,9}(\\.\\d{1,9})*)").matcher(name == null ? "" : name);
+        return m.find() ? m.group(1) : "0";
+    }
+
+    /** The name of the first file under that path on a page of GitHub's that one of the patterns fits, best pattern first. */
+    static String file(String page, String path, String... patterns) throws IOException {
+        for (String p : patterns) {
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile("/" + java.util.regex.Pattern.quote(path) + "(" + p + ")\"").matcher(page);
+            if (m.find()) return m.group(1);
+        }
+        throw new IOException("No file for this display");
+    }
+
+    /** What LocalSend calls the first kind of processor this display supports. "none" fits no file. */
+    static String processor(String[] abis) {
+        for (String a : abis) {
+            if (a.equals("arm64-v8a")) return "arm64v8";
+            if (a.equals("armeabi-v7a")) return "arm32v7";
+            if (a.equals("x86_64")) return "x64";
+        }
+        return "none";
+    }
+
     /** Whether version a comes after version b, number by number: 1.10 is after 1.9, and 1.1 is the same as 1.1.0. */
     static boolean newer(String a, String b) {
         String[] x = a.split("\\."), y = b.split("\\.");

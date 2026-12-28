@@ -16,7 +16,7 @@ import java.io.File;
 
 /** An optional greeting, once after the car starts. Skipped after a short stop and when muted. */
 final class Welcome {
-    static final int OFF = 0, SPOKEN = 1, OWN = 2;
+    static final int OFF = 0, SPOKEN = 1, OWN = 2, RECORDED = 3;
     private static final String LINE = "Welcome aboard. All systems are ready. Please fasten your seatbelt, and enjoy the drive.";
     /** Kept here while it plays, or Android may throw it away halfway. */
     private static MediaPlayer playing;
@@ -49,8 +49,9 @@ final class Welcome {
         AudioManager am = c.getSystemService(AudioManager.class);
         AudioAttributes a = new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build();
         AudioFocusRequest f = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK).setAudioAttributes(a).build();
-        if (choice(c) == OWN) {
-            MediaPlayer p = MediaPlayer.create(c, Uri.fromFile(file(c)), null, a, am.generateAudioSessionId());
+        if (choice(c) == OWN || choice(c) == RECORDED) {
+            int session = am.generateAudioSessionId();
+            MediaPlayer p = choice(c) == OWN ? MediaPlayer.create(c, Uri.fromFile(file(c)), null, a, session) : MediaPlayer.create(c, R.raw.welcome, a, session);
             if (p == null) { if (failed != null) failed.run(); return; }
             p.setOnCompletionListener(x -> { x.release(); playing = null; am.abandonAudioFocusRequest(f); });
             am.requestAudioFocus(f);

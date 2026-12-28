@@ -19,7 +19,7 @@ import java.net.URL;
 
 /**
  * Downloads an app and hands it to Android, which asks the driver before it installs.
- * Only after a tap, and only for two apps: a newer Car Home, and Open Headunit.
+ * Only after a tap, and only for a newer Car Home, Open Headunit and the recommended apps.
  */
 final class Install {
     /** Each release must be tagged v1.2.3 and hold a file CarHome-1.2.3.apk, or displays can't find it. */
@@ -73,7 +73,10 @@ final class Install {
             try {
                 if (!running(c, pkg)) {
                     if (!self) {
-                        if (!askAgain(c, pkg, true)) fetch(c, pkg, Auto.FILE, Auto.SIZE, Auto.SHA256);
+                        Picks.Pick p = Picks.find(pkg);
+                        if (!askAgain(c, pkg, true)) {
+                            if (p == null) fetch(c, pkg, Auto.FILE, Auto.SIZE, Auto.SHA256); else fetch(c, pkg, Picks.look(p)[1], 0, null);
+                        }
                         asked = true;
                     } else {
                         String there = Logic.release(address(RELEASES + "latest"));
@@ -106,13 +109,29 @@ final class Install {
     }
 
     /** Where a page leads in the end. GitHub sends "latest" on to the newest release, whose name is in its address. */
-    private static String address(String page) throws IOException {
+    static String address(String page) throws IOException {
         HttpURLConnection h = open(page);
         try {
             h.setRequestMethod("HEAD");
             int code = h.getResponseCode();
             if (code != 200) throw new IOException("GitHub answered " + code);
             return h.getURL().getPath();
+        } finally {
+            h.disconnect();
+        }
+    }
+
+    /** A small page as text. */
+    static String page(String url) throws IOException {
+        HttpURLConnection h = open(url);
+        try (InputStream in = h.getInputStream()) {
+            java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+            byte[] b = new byte[16384];
+            for (int n; (n = in.read(b)) > 0; ) {
+                out.write(b, 0, n);
+                if (out.size() > 2_000_000) throw new IOException("Too long");
+            }
+            return out.toString("UTF-8");
         } finally {
             h.disconnect();
         }
@@ -189,7 +208,8 @@ final class Install {
                 question = i.getParcelableExtra(Intent.EXTRA_INTENT);
                 asksFor = i.getAction();
             } else if (status != PackageInstaller.STATUS_SUCCESS && status != PackageInstaller.STATUS_FAILURE_ABORTED) {
-                message = status == PackageInstaller.STATUS_FAILURE_STORAGE ? "Not enough free space. Remove an app or some files and try again" : self ? "This display didn't install the update. Get it from carhome.bytanmay.com/setup" : "This display didn't install it. The page under How to connect has other ways";
+                message = status == PackageInstaller.STATUS_FAILURE_STORAGE ? "Not enough free space. Remove an app or some files and try again" : self ? "This display didn't install the update. Get it from carhome.bytanmay.com/setup"
+                    : Picks.find(i.getAction()) != null ? Apps.installed(c, i.getAction()) ? "Android refused it. If this app came from another store, update it there, or remove it and install it here" : "This display didn't install it. It may not suit this version of Android" : "This display didn't install it. The page under How to connect has other ways";
             }
             Auto.changed();
         }

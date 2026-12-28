@@ -124,6 +124,9 @@ public class Preview {
             base(); Auto.on = Install.busy = true; shot(n + "-auto-installing", z[0], z[1], "All apps", "Settings", "Android Auto, On");
             base(); below = true; shot(n + "-update", z[0], z[1], "All apps", "Settings");
             base(); Install.newest = true; shot(n + "-up-to-date", z[0], z[1], "All apps", "Settings"); below = false;
+            base(); for (Picks.Pick x : Picks.ALL) Picks.missing.add(x.pkg); shot(n + "-picks-new", z[0], z[1], "All apps", "Settings", "Recommended apps, Open");
+            Picks.missing.remove(Picks.ALL[0].pkg); Picks.missing.remove(Picks.ALL[3].pkg); Picks.newer.put(Picks.ALL[3].pkg, "10.19.12"); Install.app = Picks.ALL[2].pkg; Install.percent = 46;
+            shot(n + "-picks", z[0], z[1], "All apps", "Settings", "Recommended apps, Open"); Install.percent = -1; Picks.missing.clear(); Picks.newer.clear();
             base(); shot(n + "-voice", z[0], z[1], "All apps", "Settings", "Welcome voice, Off");
         }
         if (part == 0) looks();

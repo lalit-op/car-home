@@ -7,7 +7,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
     <uses-permission android:name="fuellog.mileage.permission.READ_CAR" />
-    <!-- For newer versions of Car Home and for Open Headunit, and only after a tap. Android asks again before it installs. -->
+    <!-- For newer versions of Car Home, for Open Headunit and for the recommended apps, and only after a tap. Android asks again before it installs. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />

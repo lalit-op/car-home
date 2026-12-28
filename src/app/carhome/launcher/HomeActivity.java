@@ -70,6 +70,7 @@ public class HomeActivity extends Activity {
     private final ImageView[] rowIcon = new ImageView[2];
     private ImageView prev, play, next, wxIcon, muteIcon, appsIcon;
     private TextView appsText, autoText, autoValue, updateValue;
+    private final TextView[] pickValue = new TextView[Picks.ALL.length];
     private String autoName;
     private int wxTop;
     private View aqiStripe, wxPanel, weatherTile, muteTile;
@@ -152,6 +153,7 @@ public class HomeActivity extends Activity {
         if (offer != null && Home.on(this)) closeOffer();
         Auto.onChange = this::showAuto;
         if (Auto.NAME.equals(sheetName)) openAuto();
+        if (Picks.NAME.equals(sheetName)) openPicks();
         showAuto();
         Auto.check(this);
         if (fuelLog && SystemClock.elapsedRealtime() > fuelRead) readFuel();
@@ -199,7 +201,7 @@ public class HomeActivity extends Activity {
             if (root == null) return;
             if (wantLight() != p.light) rebuild();
             showCar();
-            if (Install.percent >= 0 || Auto.NAME.equals(sheetName) || "Settings".equals(sheetName)) showAuto();
+            if (Install.percent >= 0 || Auto.NAME.equals(sheetName) || Picks.NAME.equals(sheetName) || "Settings".equals(sheetName)) showAuto();
             long t = SystemClock.elapsedRealtime();
             if (t > nextWeather && !fetching) fetchWeather();
         }
@@ -335,7 +337,7 @@ public class HomeActivity extends Activity {
         Object size = root.getTag();
         build();
         root.setTag(size);
-        if ("Settings".equals(open)) openSettings(); else if ("All apps".equals(open)) openApps(); else if (Auto.NAME.equals(open)) openAuto();
+        if ("Settings".equals(open)) openSettings(); else if ("All apps".equals(open)) openApps(); else if (Auto.NAME.equals(open)) openAuto(); else if (Picks.NAME.equals(open)) openPicks();
     }
 
     private void build() {
@@ -688,6 +690,10 @@ public class HomeActivity extends Activity {
         } else if (visible && Auto.waiting && Auto.on(this) && ours) { Auto.waiting = false; go(Auto.screen()); }
         if (autoValue != null && Auto.NAME.equals(sheetName)) set(autoValue, autoValue());
         if (updateValue != null && "Settings".equals(sheetName)) set(updateValue, updateValue());
+        if (Picks.NAME.equals(sheetName)) for (int i = 0; i < pickValue.length; i++) {
+            set(pickValue[i], pickValue(Picks.ALL[i]));
+            ((View) pickValue[i].getParent()).setContentDescription(Picks.ALL[i].title + ", " + pickValue[i].getText());
+        }
         if (autoText != null) set(autoText, ours && Install.percent(Auto.APP) >= 0 ? "Loading " + Install.percent + "%" : Auto.open(this) == null ? Install.running(this, Auto.APP) ? "Installing" : "Tap to set up" : ours && Auto.live ? "Phone connected" : "Tap to open");
     }
 
@@ -718,6 +724,30 @@ public class HomeActivity extends Activity {
         setting(s, "Use another app", "If this display has one, such as ZLink or AutoKit", ours ? "Choose" : Auto.name(this), () -> openPicker("Choose an app", a -> useForAuto(Apps.pkg(a.id).equals(Auto.APP) ? Auto.APP : a.id)));
         setting(s, "Button next to Map", "Hold it to come back to this page", Auto.on(this) ? "On" : "Off", () -> autoButton(!Auto.on(this)));
         setting(s, "How to connect", "See " + Auto.HELP, "Open", () -> { if (!go(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://" + Auto.HELP)))) say("On your phone, open " + Auto.HELP); });
+    }
+
+    // ---- Recommended apps, each from its maker's own GitHub page ----
+    private String pickValue(Picks.Pick p) {
+        int n = Install.percent(p.pkg);
+        if (n >= 0) return n == 0 ? "Starting" : n + "%";
+        if (Install.running(this, p.pkg)) return "Installing";
+        if (!Apps.installed(this, p.pkg)) return "Install";
+        String newer = Picks.update(this, p);
+        return newer == null ? "Open" : "Update to " + newer;
+    }
+
+    private void openPicks() {
+        FrameLayout s = openSheet(Picks.NAME);
+        settingY = 98;
+        for (int i = 0; i < Picks.ALL.length; i++) {
+            Picks.Pick p = Picks.ALL[i];
+            pickValue[i] = setting(s, p.title, p.about, pickValue(p), () -> {
+                if (Install.percent(p.pkg) >= 0 || Install.running(this, p.pkg)) return;
+                if (!Apps.installed(this, p.pkg) || Picks.update(this, p) != null) Install.start(this, p.pkg);
+                else { Intent open = getPackageManager().getLaunchIntentForPackage(p.pkg); if (open == null || !go(open)) say("Couldn't open " + p.title); }
+            });
+        }
+        Picks.check(this);
     }
 
     private void useForAuto(String app) {
@@ -989,7 +1019,8 @@ public class HomeActivity extends Activity {
             fitTag();
             openSettings();
         }));
-        setting(list, "Welcome voice", "Plays once when the car starts", new String[] {"Off", "Spoken", "Your recording"}[Welcome.choice(this)], this::openVoice);
+        setting(list, "Welcome voice", "Plays once when the car starts", new String[] {"Off", "Spoken", "Your recording", "Car Home voice"}[Welcome.choice(this)], this::openVoice);
+        setting(list, Picks.NAME, "Free video, music and file sharing apps", "Open", this::openPicks);
         updateValue = setting(list, "Update Car Home", "Version " + Install.version(this) + ". Gets the newest from GitHub", updateValue(), () -> Install.start(this, getPackageName()));
         setting(list, "About and privacy", "What leaves this display, and credits", "Open", this::openAbout);
         list.setMinimumHeight(px(settingY));
@@ -1062,10 +1093,14 @@ public class HomeActivity extends Activity {
     }
 
     private void openVoice() {
-        FrameLayout s = openSheet("Welcome voice");
-        choice(s, 98, "Off", "No sound when the car starts", R.drawable.ic_muted, () -> voice(Welcome.OFF));
-        choice(s, 240, "Spoken by this display", "\u201cWelcome aboard. All systems are ready.\u201d", R.drawable.ic_sound, () -> voice(Welcome.SPOKEN));
-        choice(s, 382, "Your own recording", "Choose a short sound file", R.drawable.ic_plus, () -> pick(SOUND, "audio/*"));
+        FrameLayout s = openSheet("Welcome voice"), list = new FrameLayout(this);
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(list);
+        choice(list, 0, "Off", "No sound when the car starts", R.drawable.ic_muted, () -> voice(Welcome.OFF));
+        choice(list, 142, "Car Home voice", "\u201cGood to have you on board!\u201d In English", R.drawable.ic_sound, () -> voice(Welcome.RECORDED));
+        choice(list, 284, "Spoken by this display", "\u201cWelcome aboard. All systems are ready.\u201d", R.drawable.ic_sound, () -> voice(Welcome.SPOKEN));
+        choice(list, 426, "Your own recording", "Choose a short sound file", R.drawable.ic_plus, () -> pick(SOUND, "audio/*"));
+        put(s, scroll, 0, 98, grid.at[Logic.SHEET][2], grid.at[Logic.SHEET][3] - 98);
     }
 
     private void voice(int choice) {
@@ -1081,7 +1116,7 @@ public class HomeActivity extends Activity {
             "Car Home has no account, no ads and no tracking. Your trips, places and settings stay on this display.",
             "For weather, your position to about 1 km goes to Open-Meteo.com.",
             "Work, Home and nearby places open in your maps app, which then knows where you go.",
-            "Only Update and Install contact GitHub, when you tap them.",
+            "GitHub is contacted only by Update, Install and Recommended apps.",
             "Notification access is used only to see which song is playing.",
             "Weather and air quality data by Open-Meteo.com, licence CC BY 4.0.",
             "Speed comes from GPS. Trust your car's own speedometer.",

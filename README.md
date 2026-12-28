@@ -15,7 +15,8 @@ Car Home is a free home screen for aftermarket Android car displays. I made it b
 - Four buttons for the apps you choose. Hold one to change it
 - Your car's shape and colour, or your own picture
 - Light by day and dark by night
-- An optional welcome message when the car starts
+- An optional welcome voice when the car starts: the recorded one, your display's own voice, or your own recording
+- A page that installs and updates a few free apps for videos, music and file sharing
 
 You can use Car Home on its own. It then shows a clock and the distance you have driven. If you want fuel figures there, also install my other app, **[Fuel Log](https://github.com/mrtanmaypandey/fuel-log)**.
 
@@ -57,6 +58,21 @@ In Car Home's Settings, open **Android Auto** and tap **Install**. Car Home down
 
 Open Headunit has its own settings, where you can also check for newer versions of it.
 
+### Recommended apps
+
+In Settings, open **Recommended apps**. Tap **Install** and Car Home downloads the app's newest version from its maker's own GitHub page. Android then asks you before it installs. When there is a newer version of one you have, the button changes to **Update**.
+
+| App | For | Licence |
+|---|---|---|
+| [NewPipe](https://github.com/TeamNewPipe/NewPipe) | Online videos, for when you are parked | GPL-3.0 |
+| [Metrolist](https://github.com/MetrolistGroup/Metrolist) | Online music | GPL-3.0 |
+| [Auxio](https://github.com/OxygenCobalt/Auxio) | Music saved on the display | GPL-3.0 |
+| [LocalSend](https://github.com/localsend/localsend) | Files from your phone over Wi-Fi | Apache-2.0 |
+
+These are separate apps by other people, and Car Home contains none of their code. NewPipe and Metrolist are not made by YouTube and may break its terms, so decide for yourself.
+
+If you got one of them from another store, such as F-Droid, Android may refuse the update. Update it in that store, or remove it and install it here.
+
 ### If something doesn't work
 
 - **"Song names" can't be switched on (Android 13 or newer):** open the display's Settings, then Apps, Car Home, the three-dot menu, and **Allow restricted settings**. Then try again.
@@ -72,7 +88,7 @@ Open Headunit has its own settings, where you can also check for newer versions 
 
 ## Privacy
 
-To get the weather, Car Home sends your position to Open-Meteo, rounded to about 1 km. Everything else stays on the display. It contacts GitHub only when you tap **Update Car Home**, or **Install** for Open Headunit. See [PRIVACY.md](PRIVACY.md).
+To get the weather, Car Home sends your position to Open-Meteo, rounded to about 1 km. Everything else stays on the display. It contacts GitHub only when you tap **Update** or **Install**, or open the **Recommended apps** page. See [PRIVACY.md](PRIVACY.md).
 
 ## Build it yourself
 

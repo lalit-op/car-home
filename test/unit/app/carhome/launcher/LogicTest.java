@@ -192,4 +192,27 @@ public class LogicTest {
         assertFalse("older", Logic.newer("1.0.1", "1.1.0"));
         assertFalse("older", Logic.newer("1.9", "2.0"));
     }
+
+    @Test public void findsTheRightFileOfARecommendedApp() throws Exception {
+        String path = "localsend/localsend/releases/download/v1.19.1/", page = "";
+        for (String kind : new String[] {"google-play", "arm32v7", "arm64v8", "x64"}) page += "<a href=\"/" + path + "LocalSend-1.19.1-android-" + kind + ".apk\">";
+        String[][] kinds = {{"arm32v7", "armeabi-v7a", "armeabi"}, {"arm64v8", "arm64-v8a", "armeabi-v7a"}, {"x64", "x86_64", "x86"}};
+        for (String[] k : kinds) {
+            String abi = Logic.processor(java.util.Arrays.copyOfRange(k, 1, k.length));
+            assertEquals("LocalSend-1.19.1-android-" + k[0] + ".apk", Logic.file(page, path, "LocalSend-[0-9.]+-android-" + abi + "\\.apk"));
+        }
+        assertEquals("none", Logic.processor(new String[] {"x86"}));
+        String two = "href=\"/a/b/Metrolist.apk\" href=\"/a/b/Metrolist-foss.apk\"";
+        assertEquals("best first", "Metrolist-foss.apk", Logic.file(two, "a/b/", "Metrolist-foss\\.apk", "Metrolist\\.apk"));
+        assertEquals("else the next", "Metrolist.apk", Logic.file(two, "a/b/", "Metrolist-izzy\\.apk", "Metrolist\\.apk"));
+        for (String[] no : new String[][] {{two, "a/c/"}, {"", "a/b/"}, {"href=\"/a/b/Metrolist.apk.sha256\"", "a/b/"}}) {
+            try { Logic.file(no[0], no[1], "Metrolist\\.apk"); fail(no[0]); } catch (java.io.IOException expected) { }
+        }
+    }
+
+    @Test public void readsAnyVersionName() {
+        assertEquals("0.29.3", Logic.version("0.29.3"));
+        assertEquals("1.2", Logic.version("v1.2-beta3"));
+        for (String no : new String[] {null, "", "nightly"}) assertEquals("0", Logic.version(no));
+    }
 }
