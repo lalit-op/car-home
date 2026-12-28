@@ -1,8 +1,8 @@
 <div align="center">
 <a href="https://carhome.bytanmay.com"><img src="docs/banner.jpg" alt="Car Home: a light home screen for slow car displays. Free, with no ads and no accounts" width="100%"></a>
 <br><br>
-<a href="https://carhome.bytanmay.com/download"><img src="docs/button-download.png" height="64" alt="Download the newest version of Car Home"></a>&nbsp;&nbsp;
-<a href="https://carhome.bytanmay.com/setup"><img src="docs/button-setup.png" height="64" alt="Open the setup guide"></a>
+<a href="https://carhome.bytanmay.com/download"><img src="docs/button-download.png" height="56" alt="Download the newest version of Car Home"></a>
+<a href="https://carhome.bytanmay.com/setup"><img src="docs/button-setup.png" height="56" alt="Open the setup guide"></a>
 <br><br>
 <a href="https://github.com/mrtanmaypandey/car-home/releases"><img src="https://img.shields.io/github/downloads/mrtanmaypandey/car-home/total?color=c0222d&labelColor=1a1415&label=downloads" alt="Total downloads"></a>
 <a href="https://github.com/mrtanmaypandey/car-home/releases/latest"><img src="https://img.shields.io/github/v/release/mrtanmaypandey/car-home?color=c0222d&labelColor=1a1415&label=version" alt="Newest version"></a>
