@@ -168,7 +168,9 @@ I make Car Home on my own and give it away for free. If it made your drive bette
 
 The app stays free and complete whether you donate or not.
 
-[![Buy Me A Tea](https://img.shields.io/badge/Support-Buy%20Me%20A%20Tea-ffd500?style=for-the-badge&logoColor=black)](https://buymeatea.in/bytanmay)
+<a href="https://carhome.bytanmay.com/#donate"><img src="docs/button-donate.png" height="56" alt="Donate with UPI"></a>
+
+The button opens my UPI ID and its QR code on the Car Home website.
 
 ## Licence
 
