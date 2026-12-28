@@ -52,8 +52,8 @@ final class Apps {
     static Intent intent(String id) { return new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setComponent(ComponentName.unflattenFromString(id)); }
 
     static List<ResolveInfo> all(Context c) {
-        List<ResolveInfo> out = new ArrayList<>(c.getPackageManager().queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0));
-        out.removeIf(r -> r.activityInfo.packageName.equals(c.getPackageName()));
+        List<ResolveInfo> out = new ArrayList<>();
+        for (ResolveInfo r : c.getPackageManager().queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)) if (!r.activityInfo.packageName.equals(c.getPackageName())) out.add(r);
         return out;
     }
 
@@ -76,7 +76,7 @@ final class Apps {
             if (k != null) a.icon = (Integer) k[1]; else a.own = r.loadIcon(pm);
             out.add(a);
         }
-        out.sort((a, b) -> a.name.compareToIgnoreCase(b.name));
+        java.util.Collections.sort(out, (a, b) -> a.name.compareToIgnoreCase(b.name));
         return out;
     }
 

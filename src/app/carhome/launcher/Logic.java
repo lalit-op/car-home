@@ -9,11 +9,21 @@ import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.function.IntConsumer;
 
 /** The rules behind the home screen. Plain Java with no Android in it, so test/LogicTest.java can check it on a computer. */
 final class Logic {
     private Logic() {}
+
+    /** Java's own versions of these two need Android 7. */
+    interface To<T> { void accept(T t); }
+    interface From<T> { T get(); }
+
+    /** A local time such as 2026-12-31T18:00, that many seconds ahead of UTC. */
+    static long time(String local, int ahead) {
+        java.text.SimpleDateFormat f = new java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm", Locale.ROOT);
+        f.setTimeZone(java.util.TimeZone.getTimeZone("UTC"));
+        try { return f.parse(local).getTime() - ahead * 1000L; } catch (java.text.ParseException e) { throw new IllegalArgumentException(e); }
+    }
 
     // ---- Air quality, on India's scale (CPCB breakpoints, 24 hour averages in µg/m³) ----
     private static final double[][] PM25 = {{30, 50}, {60, 100}, {90, 200}, {120, 300}, {250, 400}, {380, 500}};
@@ -309,7 +319,7 @@ final class Logic {
 
     // ---- Downloads ----
     /** Copies a file and fails unless it is exactly the one expected: its size, and its sum if there is one. Reports the percentage done. */
-    static void copyExactly(InputStream in, OutputStream out, int size, String sha256, IntConsumer percent) throws IOException {
+    static void copyExactly(InputStream in, OutputStream out, int size, String sha256, To<Integer> percent) throws IOException {
         MessageDigest d;
         try { d = MessageDigest.getInstance("SHA-256"); } catch (NoSuchAlgorithmException e) { throw new IOException(e); }
         byte[] b = new byte[65536];

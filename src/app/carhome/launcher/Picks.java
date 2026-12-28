@@ -55,13 +55,13 @@ final class Picks {
     }
 
     /** The version and the address of the newest file for this display. */
-    static String[] look(Pick p) throws IOException {
+    static String[] look(Context c, Pick p) throws IOException {
         String site = "https://github.com/" + p.repo + "/releases/";
-        String v = Logic.release(Install.address(site + "latest"));
+        String v = Logic.release(Install.address(c, site + "latest"));
         String[] files = new String[p.files.length];
         for (int i = 0; i < files.length; i++) files[i] = p.files[i].replace("{abi}", Logic.processor(Build.SUPPORTED_ABIS));
         String path = "releases/download/v" + v + "/";
-        return new String[] {v, site + "download/v" + v + "/" + Logic.file(Install.page(site + "expanded_assets/v" + v), p.repo + "/" + path, files)};
+        return new String[] {v, site + "download/v" + v + "/" + Logic.file(Install.page(c, site + "expanded_assets/v" + v), p.repo + "/" + path, files)};
     }
 
     /** Asks GitHub about the installed ones, at most every ten minutes. */
@@ -73,7 +73,7 @@ final class Picks {
             boolean failed = false;
             for (Pick p : ALL) {
                 if (!Apps.installed(c, p.pkg)) continue;
-                try { newest.put(p.pkg, look(p)[0]); } catch (IOException | RuntimeException e) { failed = true; }
+                try { newest.put(p.pkg, look(c, p)[0]); } catch (IOException | RuntimeException e) { failed = true; }
             }
             boolean wrong = failed;
             new Handler(Looper.getMainLooper()).post(() -> {

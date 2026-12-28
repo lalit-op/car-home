@@ -9,6 +9,7 @@ Car Home has no accounts, ads, analytics or crash reporting. I receive no data f
 - **Updates:** when you tap Update Car Home, it asks GitHub for the newest version and downloads it if yours is older. It never looks by itself. As with any website, GitHub then sees your internet address.
 - **Android Auto** is optional and off at first. If you tap Install, Car Home downloads the separate app Open Headunit from GitHub in the same way. When a phone connects or leaves, Open Headunit tells Car Home that, and nothing about the phone. Open Headunit and Android Auto have their own privacy policies.
 - **Recommended apps:** when you open this page in Settings, Car Home asks GitHub for the newest versions of the listed apps you already have. If you tap Install or Update, it downloads that app from its maker's GitHub page. It doesn't look while the page is closed. Each app has its own privacy policy.
+- **Engine data** is optional and off at first. If you choose an OBD-II plug, Car Home reads values and fault codes from it over Bluetooth or the plug's own Wi-Fi. They are shown on the display, and not stored or sent anywhere. Android 12 and newer ask you before Car Home may use Bluetooth.
 - **Permission to install apps** is used only for Car Home, Open Headunit and the recommended apps, and Android asks you before each one is installed.
 - **Pictures and sounds** you choose are copied into the app and stay on the display.
 - Trip distance, places and settings are stored only on the display.

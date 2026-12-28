@@ -6,10 +6,10 @@ android {
     compileSdk = 36
     defaultConfig {
         applicationId = "carhome.launcher"
-        minSdk = 26
+        minSdk = 21
         targetSdk = 36
-        versionCode = 6
-        versionName = "1.4.0"
+        versionCode = 7
+        versionName = "1.4.1"
     }
     sourceSets.getByName("main") {
         manifest.srcFile("AndroidManifest.xml")

@@ -35,6 +35,18 @@ public class Preview {
         weather(21, 0, 5000, 62, false);
         Home.on = true; Home.way = Home.LIST;
         Auto.on = Auto.here = Auto.live = Install.busy = Install.newest = false; Install.percent = -1; Install.app = ""; Auto.app = Auto.APP;
+        Obd.car = null; Obd.warning = null; Obd.state = 0; Obd.may = true; Obd.list.clear();
+    }
+
+    /** A plug in use, with everything as long as it gets. */
+    static void plug(boolean trouble) {
+        Context.P.m.put("obd", "x");
+        Obd.state = Obd.LIVE;
+        Elm e = Obd.car = new Elm(null, null);
+        e.temp = trouble ? 116 : 88; e.volts = 14.1; e.rpm = trouble ? 6250 : 1840; e.load = 100; e.kmh = trouble ? 128 : 52; e.fuel = trouble ? 12.4 : 3.1;
+        e.needsSize = true;
+        e.codes = trouble ? java.util.Arrays.asList("P0301", "P1351", "U0100?") : new java.util.ArrayList<>();
+        if (trouble) Obd.warning = "Engine too hot"; else Context.P.m.put("engine", 1.0f);
     }
 
     static void cng(double kg) { Fuel.m.put("fuel_unit", "kg"); Fuel.m.put("litres_left", kg); Fuel.m.put("tank_litres", 9.0); Fuel.m.put("kmpl", 26.4); }
@@ -127,6 +139,12 @@ public class Preview {
             base(); for (Picks.Pick x : Picks.ALL) Picks.missing.add(x.pkg); shot(n + "-picks-new", z[0], z[1], "All apps", "Settings", "Recommended apps, Open");
             Picks.missing.remove(Picks.ALL[0].pkg); Picks.missing.remove(Picks.ALL[3].pkg); Picks.newer.put(Picks.ALL[3].pkg, "10.19.12"); Install.app = Picks.ALL[2].pkg; Install.percent = 46;
             shot(n + "-picks", z[0], z[1], "All apps", "Settings", "Recommended apps, Open"); Install.percent = -1; Picks.missing.clear(); Picks.newer.clear();
+            base(); for (String x : new String[] {"OBDII", "My phone"}) { Obd.Plug d = new Obd.Plug(); d.name = x; Obd.list.add(d); } shot(n + "-plug-choose", z[0], z[1], "All apps", "Settings", "Engine data, Set up");
+            base(); Obd.may = false; shot(n + "-plug-allow", z[0], z[1], "All apps", "Settings", "Engine data, Set up");
+            base(); plug(false); shot(n + "-engine", z[0], z[1], "Open engine data");
+            base(); plug(true); Logic.units = Logic.US; Context.P.m.put("units", Logic.US); shot(n + "-engine-trouble", z[0], z[1], "Open engine data"); below = true; shot(n + "-engine-codes", z[0], z[1], "Open engine data"); below = false;
+            base(); plug(false); Obd.warning = "Battery not charging"; drive(62, 9.1); shot(n + "-engine-warning", z[0], z[1]);
+            for (int x = 1; x < 4; x++) { base(); plug(false); Obd.state = x; shot(n + "-engine-state-" + x, z[0], z[1], "Open engine data"); }
             base(); shot(n + "-voice", z[0], z[1], "All apps", "Settings", "Welcome voice, Off");
         }
         if (part == 0) looks();

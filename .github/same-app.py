@@ -1,23 +1,27 @@
 """Is a signed app an exact copy of the unsigned one? python3 same-app.py signed.apk unsigned.apk
 
-F-Droid publishes our signed file only if its own build from the source matches it byte for byte.
+Compares every file inside, in order and still packed, byte for byte. Only the signature itself may be extra:
+Android 5 and 6 need it as three files in META-INF, newer versions as a block between the files.
 """
+import re
 import struct
 import sys
+import zipfile
+
+SIGNATURE = re.compile(r"META-INF/(MANIFEST\.MF|[^/]+\.(SF|RSA|DSA|EC))")
 
 
 def parts(path):
     data = open(path, "rb").read()
-    end = data.rfind(b"PK\5\6")
-    directory = files_end = struct.unpack("<I", data[end + 16:end + 20])[0]
-    if data[directory - 16:directory] == b"APK Sig Block 42":
-        files_end = directory - struct.unpack("<Q", data[directory - 24:directory - 16])[0] - 8
-    return data[:files_end], data[directory:end], data[end:end + 16] + data[end + 20:]
+    out = []
+    for i in zipfile.ZipFile(path).infolist():
+        name, extra = struct.unpack("<HH", data[i.header_offset + 26:i.header_offset + 30])
+        start = i.header_offset + 30 + name + extra
+        out.append((i.filename, i.compress_type, i.file_size, i.CRC, data[start:start + i.compress_size]))
+    return out
 
 
 signed, unsigned = parts(sys.argv[1]), parts(sys.argv[2])
-# Signing fills up the last block of 4096 bytes with zeros.
-padded = unsigned[0] + bytes(-len(unsigned[0]) % 4096)
-if signed[0] not in (unsigned[0], padded) or signed[1:] != unsigned[1:]:
-    sys.exit("DIFFERENT: F-Droid could not publish this file")
+if len({p[0] for p in signed}) != len(signed) or [p for p in signed if not SIGNATURE.fullmatch(p[0])] != unsigned:
+    sys.exit("DIFFERENT: the signed app is not a copy of this one")
 print("Exact copy")

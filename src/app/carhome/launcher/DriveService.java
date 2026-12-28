@@ -7,10 +7,10 @@ import android.app.NotificationManager;
 import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
-import android.content.pm.PackageManager;
 import android.location.Location;
 import android.location.LocationListener;
 import android.location.LocationManager;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.IBinder;
@@ -37,16 +37,22 @@ public class DriveService extends Service implements LocationListener {
 
     /** Newer Android allows this only with the location permission, and only from the screen in front. */
     static void start(Context c) {
-        if (c.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) return;
-        try { c.startForegroundService(new Intent(c, DriveService.class)); } catch (RuntimeException e) { /* Tried again the next time the home screen shows. */ }
+        if (!Old.allowed(c, Manifest.permission.ACCESS_FINE_LOCATION)) return;
+        try { Old.startService(c, new Intent(c, DriveService.class)); } catch (RuntimeException e) { /* Tried again the next time the home screen shows. */ }
     }
 
     @Override public void onCreate() {
         super.onCreate();
         log(this);
-        getSystemService(NotificationManager.class).createNotificationChannel(new NotificationChannel("drive", "Trip and speed", NotificationManager.IMPORTANCE_MIN));
+        Notification.Builder n;
+        if (Build.VERSION.SDK_INT >= 26) {
+            ((NotificationManager) getSystemService(NOTIFICATION_SERVICE)).createNotificationChannel(new NotificationChannel("drive", "Trip and speed", NotificationManager.IMPORTANCE_MIN));
+            n = new Notification.Builder(this, "drive");
+        } else {
+            n = new Notification.Builder(this).setPriority(Notification.PRIORITY_MIN);
+        }
         try {
-            startForeground(1, new Notification.Builder(this, "drive").setSmallIcon(R.drawable.ic_maps).setContentTitle("Following your trip").build());
+            startForeground(1, n.setSmallIcon(R.drawable.ic_maps).setContentTitle("Following your trip").build());
         } catch (RuntimeException e) { // Android restarted it in the background, which newer versions refuse.
             stopSelf();
             return;
@@ -61,7 +67,7 @@ public class DriveService extends Service implements LocationListener {
 
     @Override public void onDestroy() {
         main.removeCallbacks(tick);
-        getSystemService(LocationManager.class).removeUpdates(this);
+        ((LocationManager) getSystemService(LOCATION_SERVICE)).removeUpdates(this);
         kmh = -1;
         super.onDestroy();
     }
@@ -69,9 +75,9 @@ public class DriveService extends Service implements LocationListener {
     @Override public IBinder onBind(Intent i) { return null; }
 
     private void listen() {
-        if (listening || checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) return;
+        if (listening || !Old.allowed(this, Manifest.permission.ACCESS_FINE_LOCATION)) return;
         try {
-            getSystemService(LocationManager.class).requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000, 0, this);
+            ((LocationManager) getSystemService(LOCATION_SERVICE)).requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000, 0, this);
             listening = true;
         } catch (RuntimeException e) { /* No GPS: the screen shows the fuel meter without a speed. */ }
     }

@@ -215,4 +215,9 @@ public class LogicTest {
         assertEquals("1.2", Logic.version("v1.2-beta3"));
         for (String no : new String[] {null, "", "nightly"}) assertEquals("0", Logic.version(no));
     }
+
+    @Test public void localTimes() {
+        assertEquals(java.time.Instant.parse("2026-12-31T12:30:00Z").toEpochMilli(), Logic.time("2026-12-31T18:00", 19800));
+        assertEquals(java.time.Instant.parse("2027-01-01T02:00:00Z").toEpochMilli(), Logic.time("2026-12-31T18:00", -28800));
+    }
 }

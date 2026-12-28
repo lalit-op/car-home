@@ -5,9 +5,6 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
-import java.net.URL;
-import java.time.LocalDateTime;
-import java.time.ZoneOffset;
 import java.util.Locale;
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -33,11 +30,11 @@ final class Weather {
         String at = String.format(Locale.ROOT, "latitude=%.2f&longitude=%.2f", lat, lon) + "&timezone=auto";
         try {
             JSONObject both = new JSONObject();
-            both.put("sky", new JSONObject(get("https://api.open-meteo.com/v1/forecast?" + at
+            both.put("sky", new JSONObject(get(c, "https://api.open-meteo.com/v1/forecast?" + at
                 + "&current=temperature_2m,weather_code,visibility,wind_gusts_10m,is_day&minutely_15=precipitation,weather_code&forecast_minutely_15=12"
                 + "&hourly=temperature_2m,weather_code,visibility,precipitation_probability&forecast_hours=7")));
             try {
-                both.put("air", new JSONObject(get("https://air-quality-api.open-meteo.com/v1/air-quality?" + at + "&current=us_aqi&hourly=pm2_5,pm10&past_hours=24&forecast_hours=1")));
+                both.put("air", new JSONObject(get(c, "https://air-quality-api.open-meteo.com/v1/air-quality?" + at + "&current=us_aqi&hourly=pm2_5,pm10&past_hours=24&forecast_hours=1")));
             } catch (IOException e) { /* Weather is still worth showing. */ }
             both.put("at", Store.now());
             Weather w = parse(both);
@@ -48,8 +45,8 @@ final class Weather {
         }
     }
 
-    private static String get(String url) throws IOException {
-        HttpURLConnection h = (HttpURLConnection) new URL(url).openConnection();
+    private static String get(Context c, String url) throws IOException {
+        HttpURLConnection h = Old.open(c, url);
         h.setConnectTimeout(10000);
         h.setReadTimeout(10000);
         try (InputStream in = h.getInputStream()) {
@@ -94,7 +91,7 @@ final class Weather {
             double see = hour.getJSONArray("visibility").optDouble(k);
             int chance = hour.getJSONArray("precipitation_probability").optInt(k);
             boolean fog = see < 500;
-            w.hours[i] = new String[] {Logic.hour(h), fog ? "fog" : Logic.icon(code, Logic.isDay(LocalDateTime.parse(t.getString(k)).atZone(ZoneOffset.ofTotalSeconds(f.optInt("utc_offset_seconds"))).toInstant().toEpochMilli(), f.getDouble("latitude"), f.getDouble("longitude"))),
+            w.hours[i] = new String[] {Logic.hour(h), fog ? "fog" : Logic.icon(code, Logic.isDay(Logic.time(t.getString(k), f.optInt("utc_offset_seconds")), f.getDouble("latitude"), f.getDouble("longitude"))),
                 Logic.deg(hour.getJSONArray("temperature_2m").optDouble(k, w.temp)), fog ? "Fog" : chance >= 20 ? (Logic.icon(code, true).equals("snow") ? "Snow " : "Rain ") + chance + "%" : Logic.word(code)};
         }
         return w;

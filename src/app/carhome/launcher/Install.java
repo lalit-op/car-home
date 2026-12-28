@@ -15,7 +15,6 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
-import java.net.URL;
 
 /**
  * Downloads an app and hands it to Android, which asks the driver before it installs.
@@ -75,11 +74,11 @@ final class Install {
                     if (!self) {
                         Picks.Pick p = Picks.find(pkg);
                         if (!askAgain(c, pkg, true)) {
-                            if (p == null) fetch(c, pkg, Auto.FILE, Auto.SIZE, Auto.SHA256); else fetch(c, pkg, Picks.look(p)[1], 0, null);
+                            if (p == null) fetch(c, pkg, Auto.FILE, Auto.SIZE, Auto.SHA256); else fetch(c, pkg, Picks.look(c, p)[1], 0, null);
                         }
                         asked = true;
                     } else {
-                        String there = Logic.release(address(RELEASES + "latest"));
+                        String there = Logic.release(address(c, RELEASES + "latest"));
                         same = !Logic.newer(there, version(c));
                         if (!same) {
                             askAgain(c, pkg, false);
@@ -109,8 +108,8 @@ final class Install {
     }
 
     /** Where a page leads in the end. GitHub sends "latest" on to the newest release, whose name is in its address. */
-    static String address(String page) throws IOException {
-        HttpURLConnection h = open(page);
+    static String address(Context c, String page) throws IOException {
+        HttpURLConnection h = open(c, page);
         try {
             h.setRequestMethod("HEAD");
             int code = h.getResponseCode();
@@ -122,8 +121,8 @@ final class Install {
     }
 
     /** A small page as text. */
-    static String page(String url) throws IOException {
-        HttpURLConnection h = open(url);
+    static String page(Context c, String url) throws IOException {
+        HttpURLConnection h = open(c, url);
         try (InputStream in = h.getInputStream()) {
             java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
             byte[] b = new byte[16384];
@@ -137,8 +136,8 @@ final class Install {
         }
     }
 
-    private static HttpURLConnection open(String url) throws IOException {
-        HttpURLConnection h = (HttpURLConnection) new URL(url).openConnection();
+    private static HttpURLConnection open(Context c, String url) throws IOException {
+        HttpURLConnection h = Old.open(c, url);
         h.setConnectTimeout(20000);
         h.setReadTimeout(20000);
         h.setRequestProperty("User-Agent", "CarHome"); // Else Android sends the display's model.
@@ -173,7 +172,7 @@ final class Install {
     /** With a sum, only that exact file goes to Android. A size of 0 means the one GitHub gives. */
     private static void fetch(Context c, String pkg, String url, int size, String sha256) throws IOException {
         PackageInstaller installer = c.getPackageManager().getPackageInstaller();
-        HttpURLConnection h = open(url);
+        HttpURLConnection h = open(c, url);
         int id = -1;
         try (InputStream in = h.getInputStream()) {
             int all = size > 0 ? size : h.getContentLength();

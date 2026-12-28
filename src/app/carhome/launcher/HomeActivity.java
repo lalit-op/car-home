@@ -19,6 +19,7 @@ import android.location.LocationManager;
 import android.media.AudioManager;
 import android.media.session.MediaController;
 import android.media.session.PlaybackState;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -52,7 +53,7 @@ import java.util.concurrent.Executors;
 
 /** The home screen. All positions are in the units of {@link Logic.Grid}, which fits them to any display. */
 public class HomeActivity extends Activity {
-    private static final int LOCATION = 1, PICTURE = 2, SOUND = 3, HOME = 4;
+    private static final int LOCATION = 1, PICTURE = 2, SOUND = 3, HOME = 4, BLUETOOTH = 5;
     private static final String NO_PAGE = "Press the home button and choose Car Home";
     private static final int[] LIMITS = {0, 40, 50, 60, 70, 80, 90, 100, 110, 120, 130};
 
@@ -72,6 +73,10 @@ public class HomeActivity extends Activity {
     private TextView appsText, autoText, autoValue, updateValue;
     private final TextView[] pickValue = new TextView[Picks.ALL.length];
     private String autoName;
+    /** The page with engine data: six figures, a line about the plug, and what was on it when it was drawn. */
+    private final TextView[] engine = new TextView[6];
+    private TextView engineText;
+    private String engineShown;
     private int wxTop;
     private View aqiStripe, wxPanel, weatherTile, muteTile;
     private FrameLayout sheet;
@@ -126,6 +131,7 @@ public class HomeActivity extends Activity {
         else if ("All apps".equals(open)) openApps();
         else if ("Settings".equals(open)) openSettings();
         else if (Auto.NAME.equals(open)) openAuto();
+        else if (Obd.NAME.equals(open)) openEngine();
         // Asked once, and never on the move. After that it is a line in Settings.
         if (offer == null && !Store.prefs(this).getBoolean("home asked", false) && DriveService.trip.mode != Logic.Trip.DRIVE && !Home.on(this)) offerHome();
     }
@@ -154,6 +160,9 @@ public class HomeActivity extends Activity {
         Auto.onChange = this::showAuto;
         if (Auto.NAME.equals(sheetName)) openAuto();
         if (Picks.NAME.equals(sheetName)) openPicks();
+        if (Obd.NAME.equals(sheetName)) openEngine();
+        Obd.home = true;
+        Obd.start(this);
         showAuto();
         Auto.check(this);
         if (fuelLog && SystemClock.elapsedRealtime() > fuelRead) readFuel();
@@ -163,7 +172,7 @@ public class HomeActivity extends Activity {
     }
 
     @Override protected void onPause() {
-        visible = false;
+        visible = Obd.home = Obd.open = false;
         DriveService.onChange = Auto.onChange = null;
         main.removeCallbacks(everySecond);
         media.stop();
@@ -174,23 +183,29 @@ public class HomeActivity extends Activity {
 
     @Override protected void onDestroy() {
         if (muted) muted(false);
-        getSystemService(AudioManager.class).abandonAudioFocus(focus);
+        audio().abandonAudioFocus(focus);
         Auto.stop(this);
+        Obd.stop();
         background.shutdown();
         super.onDestroy();
     }
 
     @Override public void onRequestPermissionsResult(int code, String[] names, int[] results) {
+        if (code == BLUETOOTH) {
+            if (SystemClock.elapsedRealtime() - asked < 500 && !Obd.allowed(this)) go(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.fromParts("package", getPackageName(), null)));
+            if (Obd.NAME.equals(sheetName)) openEngine();
+            return;
+        }
         DriveService.start(this);
         // An answer this quick means Android showed nothing, because it was refused for good. Only the system's own page can allow it now.
-        if (SystemClock.elapsedRealtime() - asked < 500 && !located() && !shouldShowRequestPermissionRationale(Manifest.permission.ACCESS_FINE_LOCATION)) {
+        if (SystemClock.elapsedRealtime() - asked < 500 && !located() && Build.VERSION.SDK_INT >= 23 && !shouldShowRequestPermissionRationale(Manifest.permission.ACCESS_FINE_LOCATION)) {
             go(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.fromParts("package", getPackageName(), null)));
         }
         nextWeather = 0;
         if ("Settings".equals(sheetName)) openSettings();
     }
 
-    private boolean located() { return checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED; }
+    private boolean located() { return Old.allowed(this, Manifest.permission.ACCESS_FINE_LOCATION); }
 
     @Override public void onBackPressed() { if (offer != null) closeOffer(); else closeSheet(); }
 
@@ -201,6 +216,8 @@ public class HomeActivity extends Activity {
             if (root == null) return;
             if (wantLight() != p.light) rebuild();
             showCar();
+            Obd.open = Obd.NAME.equals(sheetName);
+            if (Obd.open) showEngine();
             if (Install.percent >= 0 || Auto.NAME.equals(sheetName) || Picks.NAME.equals(sheetName) || "Settings".equals(sheetName)) showAuto();
             long t = SystemClock.elapsedRealtime();
             if (t > nextWeather && !fetching) fetchWeather();
@@ -244,7 +261,7 @@ public class HomeActivity extends Activity {
     private double[] place() {
         Location best = null;
         try {
-            LocationManager m = getSystemService(LocationManager.class);
+            LocationManager m = ((LocationManager) getSystemService(LOCATION_SERVICE));
             for (String provider : m.getProviders(true)) {
                 Location l = m.getLastKnownLocation(provider);
                 if (l != null && (best == null || l.getElapsedRealtimeNanos() > best.getElapsedRealtimeNanos())) best = l;
@@ -259,7 +276,7 @@ public class HomeActivity extends Activity {
     private boolean wantLight() {
         boolean day = Store.prefs(this).getBoolean("day", false);
         if (Store.clockSet(this)) {
-            int hour = java.time.LocalTime.now().getHour();
+            int hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);
             boolean now = Store.prefs(this).contains("lat") ? Logic.isDay(Store.now(), Store.prefs(this).getFloat("lat", 0), Store.prefs(this).getFloat("lon", 0)) : hour >= 7 && hour < 18;
             if (now != day || !Store.prefs(this).contains("day")) Store.prefs(this).edit().putBoolean("day", now).remove("light").apply();
             day = now;
@@ -355,7 +372,8 @@ public class HomeActivity extends Activity {
         float g = Math.min(1.7f, Math.min(w / 440f, (h - 258) / 370f));
         int gw = Math.round(440 * g), gh = Math.round(370 * g), base = h - 128, up = Math.round(338 * g), top = Math.max(0, (base - up - 134) / 2);
         gauge = put(car, new Gauge(this, p, figures, bold, CarArt.chosen(this), g * grid.scale), (w - gw) / 2, top, gw, gh);
-        button(car, "Choose your car", 0, 0, w, top + up, this::openCar);
+        boolean plug = Obd.plug(this) != null;
+        button(car, plug ? "Open engine data" : "Choose your car", 0, 0, w, top + up, plug ? this::openEngine : this::openCar);
         FrameLayout level = button(car, "Fuel left", 0, top + up, w, 130, () -> {
             if (!fuelLog) openCar(); else if (fuel.has("litres_left")) nearby(fuel.cng() ? "CNG station" : "fuel station"); else openFuel("refuel");
         });
@@ -551,10 +569,15 @@ public class HomeActivity extends Activity {
             gauge.level(drive && v > 0 ? Math.round(v / (Logic.units == Logic.METRIC ? 160 : 100) * Logic.DOTS) / (double) Logic.DOTS : 0, over, false);
             range.setTextColor(p.ink);
             boolean set = Store.clockSet(this);
-            java.time.ZonedDateTime now = java.time.Instant.ofEpochMilli(Store.now()).atZone(java.time.ZoneId.systemDefault());
-            set(range, set ? now.format(java.time.format.DateTimeFormatter.ofPattern(Logic.h24 ? "HH:mm" : "h:mm", Locale.ROOT)) : "--:--");
-            set(rangeText, set ? now.format(java.time.format.DateTimeFormatter.ofPattern("EEEE, d MMMM", Locale.ENGLISH)) : "Waiting for the time");
-            long midnight = now.toLocalDate().atStartOfDay(now.getZone()).toInstant().toEpochMilli();
+            java.util.Calendar now = java.util.Calendar.getInstance();
+            now.setTimeInMillis(Store.now());
+            set(range, set ? new java.text.SimpleDateFormat(Logic.h24 ? "HH:mm" : "h:mm", Locale.ROOT).format(now.getTime()) : "--:--");
+            set(rangeText, set ? new java.text.SimpleDateFormat("EEEE, d MMMM", Locale.ENGLISH).format(now.getTime()) : "Waiting for the time");
+            now.set(java.util.Calendar.HOUR_OF_DAY, 0);
+            now.set(java.util.Calendar.MINUTE, 0);
+            now.set(java.util.Calendar.SECOND, 0);
+            now.set(java.util.Calendar.MILLISECOND, 0);
+            long midnight = now.getTimeInMillis();
             Logic.DriveLog log = DriveService.log(this);
             String week = Math.round(Logic.dist(log.since(midnight - 6 * 86400000L))) + " " + Logic.distUnit();
             if (t.mode != Logic.Trip.READY) stats(tripKm, "this trip", minutes, "time", week, "last 7 days");
@@ -563,12 +586,16 @@ public class HomeActivity extends Activity {
 
         long timer = Store.prefs(this).getLong("parked", 0);
         if (drive && timer != 0) { Store.prefs(this).edit().remove("parked").apply(); timer = 0; }
+        String trouble = Obd.warning;
         if (drive) {
-            row(0, "Fuel station", "Nearest on the map", R.drawable.ic_pump, false);
+            if (trouble != null) row(0, trouble, "Tap to see", R.drawable.ic_engine, true);
+            else row(0, "Fuel station", "Nearest on the map", R.drawable.ic_pump, false);
             row(1, "Parking", "Nearest on the map", R.drawable.ic_park, false);
             return;
         }
-        if (timer != 0) {
+        if (trouble != null) {
+            row(0, trouble, "Tap to see", R.drawable.ic_engine, true);
+        } else if (timer != 0) {
             long gone = Store.now() - timer;
             row(0, gone < 0 ? "Parked" : "Parked " + Logic.timer(gone), "Tap to stop", R.drawable.ic_clock, false);
         } else if (t.mode == Logic.Trip.PARKED || !fuelLog) {
@@ -612,6 +639,7 @@ public class HomeActivity extends Activity {
 
     private void tapRow(int n) {
         boolean drive = DriveService.trip.mode == Logic.Trip.DRIVE;
+        if (n == 0 && Obd.warning != null) { openEngine(); return; }
         if (drive || n == 1 && !fuelLog) { nearby(drive && n == 1 ? "parking" : "fuel station"); return; }
         if (n == 1) { openFuel("reminders"); return; }
         if (Store.prefs(this).getLong("parked", 0) != 0) Store.prefs(this).edit().remove("parked").apply();
@@ -620,7 +648,7 @@ public class HomeActivity extends Activity {
         showCar();
     }
 
-    private int drawable(String icon) { return getResources().getIdentifier("ic_" + icon, "drawable", getPackageName()); }
+    private int drawable(String icon) { return getResources().getIdentifier("ic_" + icon, "drawable", getResources().getResourcePackageName(R.drawable.ic_cloud)); }
 
     private void showWeather() {
         if (root == null) return;
@@ -651,7 +679,7 @@ public class HomeActivity extends Activity {
     private void showMedia() {
         if (root == null) return;
         MediaController m = media.allowed ? media.current() : null;
-        boolean on = m != null ? Media.playing(m) : !media.allowed && getSystemService(AudioManager.class).isMusicActive();
+        boolean on = m != null ? Media.playing(m) : !media.allowed && audio().isMusicActive();
         if (!media.allowed) {
             set(song, "Show song names");
             set(songState, "Tap to allow");
@@ -789,7 +817,7 @@ public class HomeActivity extends Activity {
         if (sent || code != KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE) return;
         // Nothing was playing. If the last player does not wake up by itself, open it.
         main.postDelayed(() -> {
-            if (visible && !Media.playing(media.current()) && !getSystemService(AudioManager.class).isMusicActive()) openApp(media.lastApp());
+            if (visible && !Media.playing(media.current()) && !audio().isMusicActive()) openApp(media.lastApp());
         }, 2500);
     }
 
@@ -803,14 +831,17 @@ public class HomeActivity extends Activity {
     };
 
     private void mute() {
-        AudioManager am = getSystemService(AudioManager.class);
+        AudioManager am = audio();
         if (muted) { am.abandonAudioFocus(focus); muted(false); return; }
         muted(am.requestAudioFocus(focus, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN_TRANSIENT) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED);
     }
 
+    private AudioManager audio() { return (AudioManager) getSystemService(AUDIO_SERVICE); }
+
     private void volume(boolean on) {
         try {
-            getSystemService(AudioManager.class).adjustStreamVolume(AudioManager.STREAM_MUSIC, on ? AudioManager.ADJUST_UNMUTE : AudioManager.ADJUST_MUTE, 0);
+            if (Build.VERSION.SDK_INT < 23) { audio().setStreamMute(AudioManager.STREAM_MUSIC, !on); return; }
+            audio().adjustStreamVolume(AudioManager.STREAM_MUSIC, on ? AudioManager.ADJUST_UNMUTE : AudioManager.ADJUST_MUTE, 0);
         } catch (RuntimeException e) { /* Not allowed here: pausing the player is enough. */ }
     }
 
@@ -872,7 +903,7 @@ public class HomeActivity extends Activity {
         FrameLayout s = openSheet("Where is " + name.toLowerCase(Locale.ROOT) + "?");
         choice(s, 98, "The car is there now", "Save this place", R.drawable.ic_pin, () -> {
             Location l = null;
-            try { l = getSystemService(LocationManager.class).getLastKnownLocation(LocationManager.GPS_PROVIDER); } catch (RuntimeException e) { /* Handled below. */ }
+            try { l = ((LocationManager) getSystemService(LOCATION_SERVICE)).getLastKnownLocation(LocationManager.GPS_PROVIDER); } catch (RuntimeException e) { /* Handled below. */ }
             if (l == null || SystemClock.elapsedRealtimeNanos() - l.getElapsedRealtimeNanos() > 60_000_000_000L) say(located() ? "No GPS signal here. Try again outside" : "Allow location in Settings first");
             else savePlace(name, String.format(Locale.ROOT, "%.6f,%.6f", l.getLatitude(), l.getLongitude()));
         });
@@ -991,12 +1022,13 @@ public class HomeActivity extends Activity {
         settingY = 0;
         setting(list, "Location", "For speed, distance and local weather", located() ? "On" : "Allow", () -> {
             asked = SystemClock.elapsedRealtime();
-            if (!located()) requestPermissions(new String[] {Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION}, LOCATION);
+            if (!located() && Build.VERSION.SDK_INT >= 23) requestPermissions(new String[] {Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION}, LOCATION);
         });
         setting(list, "Song names", "Needs notification access. No notification is read", media.allowed ? "On" : "Allow", this::allowSongs);
         boolean isHome = Home.on(this);
         setting(list, "Home screen", "Open Car Home when the display starts", isHome ? "On" : "Choose", () -> { if (!isHome) offerHome(); else if (!Home.page(this)) say(NO_PAGE); });
         setting(list, Auto.NAME, "Maps, music and calls from an Android phone", Auto.on(this) ? "On" : "Set up", this::openAuto);
+        setting(list, Obd.NAME, "From a small plug in the car's OBD-II socket", Obd.plug(this) != null ? "On" : "Set up", this::openEngine);
         int shape = Store.prefs(this).getInt("car shape", 0);
         setting(list, "Your car", "Shape and colour, or your own picture", shape < 0 ? "Your picture" : CarArt.COLOUR[Store.prefs(this).getInt("car colour", 1)] + " " + CarArt.SHAPE[shape].toLowerCase(Locale.ROOT).replace("suv", "SUV"), this::openCar);
         setting(list, "Units", "Fuel log itself always uses km, litres and kg", Logic.UNITS[Logic.units], () -> {
@@ -1040,6 +1072,107 @@ public class HomeActivity extends Activity {
         line(in, 0, y + 104, w, 2);
         settingY += 106;
         return v;
+    }
+
+    // ---- Engine data ----
+    private void openEngine() {
+        ScrollView old = sheet == null || !Obd.NAME.equals(sheetName) ? null : sheet.findViewWithTag("list");
+        int at = old == null ? 0 : old.getScrollY();
+        FrameLayout s = openSheet(Obd.NAME), list = new FrameLayout(this);
+        ScrollView scroll = new ScrollView(this);
+        scroll.setTag("list");
+        scroll.addView(list);
+        put(s, scroll, 0, 98, grid.at[Logic.SHEET][2], grid.at[Logic.SHEET][3] - 98);
+        engineShown = null;
+        if (Obd.plug(this) == null) { choosePlug(list); return; }
+
+        int w = grid.at[Logic.SHEET][2], third = w / 3;
+        engineText = text(list, "", 32, 0, w - 64, 64, 24, bold, p.accent, Gravity.START);
+        line(list, 0, 64, w, 2);
+        String[] names = {"Engine temperature", "Battery", "Engine speed", "Engine load", "Fuel use", "Speed"};
+        for (int i = 0; i < 6; i++) {
+            int x = i % 3 * third, y = 66 + i / 3 * 142;
+            engine[i] = text(list, "--", x + 4, y + 22, third - 8, 62, 52, figures, p.ink, Gravity.CENTER);
+            text(list, names[i], x + 4, y + 90, third - 8, 28, 21, medium, p.soft, Gravity.CENTER);
+            if (i % 3 > 0) line(list, x, y, 2, 140);
+            if (i % 3 == 0) line(list, 0, y + 140, w, 2);
+        }
+        settingY = 350;
+        Elm e = Obd.car;
+        List<String> codes = e == null ? null : e.codes;
+        setting(list, "Fault codes", codes == null ? "Not known yet" : codes.isEmpty() ? "The car reports no faults" : "Only read, never cleared", codes == null || codes.isEmpty() ? "Check" : "Check again", () -> { Obd.again = true; say("Reading the fault codes"); });
+        if (codes != null) for (String c : codes) {
+            boolean waiting = c.endsWith("?");
+            String code = waiting ? c.substring(0, 5) : c;
+            setting(list, code, Elm.about(c), waiting ? "Seen once" : "Stored", () -> say("A workshop can look up " + code));
+        }
+        if (e != null && e.needsSize) {
+            float size = Obd.litres(this);
+            setting(list, "Engine size", "To work out the fuel use of a petrol engine", size == 0 ? "Choose" : size + " litres", () -> {
+                int i = 0;
+                while (i < Obd.SIZES.length - 1 && Obd.SIZES[i] != size) i++;
+                Store.prefs(this).edit().putFloat("engine", Obd.SIZES[(i + 1) % Obd.SIZES.length]).apply();
+                openEngine();
+            });
+        }
+        setting(list, Obd.name(this), "Stop using this plug", "Turn off", () -> choosePlug(null, null));
+        list.setMinimumHeight(px(settingY));
+        engineShown = engineKey();
+        showEngine();
+        if (at > 0) scroll.post(() -> scroll.scrollTo(0, at));
+    }
+
+    private void choosePlug(FrameLayout list) {
+        int y = 0;
+        if (Obd.hasBluetooth()) {
+            if (!Obd.allowed(this)) {
+                choice(list, y, "Allow Bluetooth", "Android asks before Car Home may use a paired plug", R.drawable.ic_bluetooth, () -> {
+                    asked = SystemClock.elapsedRealtime();
+                    if (Build.VERSION.SDK_INT >= 31) requestPermissions(new String[] {Manifest.permission.BLUETOOTH_CONNECT}, BLUETOOTH);
+                });
+                y += 142;
+            } else for (Obd.Plug d : Obd.paired()) {
+                choice(list, y, d.name, "Tap if this is your plug", R.drawable.ic_engine, () -> choosePlug(d.id, d.name));
+                y += 142;
+            }
+            choice(list, y, "Pair a Bluetooth plug", "In Android's settings. The PIN is often 1234 or 0000", R.drawable.ic_bluetooth, () -> { if (!go(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS))) say("This display has no Bluetooth settings"); });
+            y += 142;
+        }
+        choice(list, y, "Use a Wi-Fi plug", "First join the plug's own Wi-Fi in Android's settings", R.drawable.ic_web, () -> choosePlug(Obd.WIFI, "Wi-Fi plug"));
+        int w = grid.at[Logic.SHEET][2];
+        TextView t = text(list, "You need an ELM327 plug for the OBD-II socket, usually under the steering wheel. Choose one with normal Bluetooth or Wi-Fi. Those for iPhone with Bluetooth LE don't work here.", 32, y + 160, w - 64, 110, 23, medium, p.soft, Gravity.START);
+        t.setSingleLine(false);
+        t.setGravity(Gravity.TOP | Gravity.START);
+    }
+
+    private void choosePlug(String id, String name) {
+        Obd.choose(this, id, name);
+        build(); // Tapping the car opens this page while a plug is in use.
+        fitTag();
+        openEngine();
+    }
+
+    /** What decides which lines the page has. */
+    private String engineKey() { Elm e = Obd.car; return e == null ? "" : e.codes + " " + e.needsSize; }
+
+    private void showEngine() {
+        if (engineShown == null) return;
+        if (!engineShown.equals(engineKey())) { openEngine(); return; }
+        Elm e = Obd.car;
+        boolean live = Obd.state == Obd.LIVE && e != null, plug = live || Obd.state == Obd.NO_CAR && e != null;
+        String trouble = Obd.warning;
+        set(engineText, trouble != null ? trouble + (trouble.startsWith("Engine") ? ". Stop when it is safe and let it cool" : ". Have it checked") : live ? "Connected to the car"
+            : Obd.state == Obd.NO_CAR ? "The plug works. Turn on the ignition" : Obd.state == Obd.NO_PLUG ? "Can't reach the plug. Trying again" : "Looking for the plug");
+        engineText.setTextColor(trouble != null ? p.warn : live ? p.soft : p.accent);
+        boolean hot = trouble != null && trouble.startsWith("Engine");
+        set(engine[0], live && !Double.isNaN(e.temp) ? Logic.deg(e.temp) : "--");
+        engine[0].setTextColor(hot ? p.warn : p.ink);
+        set(engine[1], plug && !Double.isNaN(e.volts) ? figure(e.volts, 1) + " V" : "--");
+        engine[1].setTextColor(trouble != null && !hot ? p.warn : p.ink);
+        set(engine[2], live && !Double.isNaN(e.rpm) ? Math.round(e.rpm) + " rpm" : "--");
+        set(engine[3], live && !Double.isNaN(e.load) ? Math.round(e.load) + "%" : "--");
+        set(engine[4], live && !Double.isNaN(e.fuel) ? figure(Logic.volume(e.fuel), Logic.units == Logic.METRIC ? 1 : 2) + " " + Logic.volumeUnit() + "/h" : "--");
+        set(engine[5], live && !Double.isNaN(e.kmh) ? Math.round(Logic.dist(e.kmh)) + " " + Logic.speedUnit() : "--");
     }
 
     private void saveCar(int shape, int colour) {
@@ -1113,7 +1246,7 @@ public class HomeActivity extends Activity {
         FrameLayout s = openSheet("About and privacy");
         int w = grid.at[Logic.SHEET][2];
         String[] lines = {
-            "Car Home has no account, no ads and no tracking. Your trips, places and settings stay on this display.",
+            "Car Home has no account, no ads and no tracking. Trips, places, engine data and settings stay on this display.",
             "For weather, your position to about 1 km goes to Open-Meteo.com.",
             "Work, Home and nearby places open in your maps app, which then knows where you go.",
             "GitHub is contacted only by Update, Install and Recommended apps.",
@@ -1203,7 +1336,7 @@ public class HomeActivity extends Activity {
         loadApps(s);
     }
 
-    private void toggle(ViewGroup in, int x, java.util.function.Supplier<String> label, Runnable tap) {
+    private void toggle(ViewGroup in, int x, Logic.From<String> label, Runnable tap) {
         TextView[] t = new TextView[1];
         FrameLayout b = button(in, label.get(), x, 0, 224, 96, () -> { tap.run(); t[0].setText(label.get()); });
         t[0] = text(b, label.get(), 0, 0, 224, 96, 22, bold, p.accent, Gravity.CENTER);
@@ -1221,16 +1354,16 @@ public class HomeActivity extends Activity {
         });
     }
 
-    private void openPicker(String title, java.util.function.Consumer<Apps.App> chosen) { load(openSheet(title), true, chosen, null); }
+    private void openPicker(String title, Logic.To<Apps.App> chosen) { load(openSheet(title), true, chosen, null); }
 
-    private void load(FrameLayout s, boolean all, java.util.function.Consumer<Apps.App> tap, java.util.function.Consumer<Apps.App> hold) {
+    private void load(FrameLayout s, boolean all, Logic.To<Apps.App> tap, Logic.To<Apps.App> hold) {
         background.execute(() -> {
             List<Apps.App> list = Apps.list(getApplicationContext(), all);
             main.post(() -> { if (sheet == s) showApps(s, list, tap, hold); });
         });
     }
 
-    private void showApps(FrameLayout s, List<Apps.App> list, java.util.function.Consumer<Apps.App> tap, java.util.function.Consumer<Apps.App> hold) {
+    private void showApps(FrameLayout s, List<Apps.App> list, Logic.To<Apps.App> tap, Logic.To<Apps.App> hold) {
         View old = s.findViewWithTag("list");
         if (old != null) s.removeView(old);
         int w = grid.at[Logic.SHEET][2], columns = w / 170, cw = w / columns;

@@ -14,6 +14,7 @@ Car Home is a free home screen for aftermarket Android car displays. I made it b
 - Air quality and weather, with alerts for fog, rain, snow, ice and storms
 - Four buttons for the apps you choose. Hold one to change it
 - Your car's shape and colour, or your own picture
+- Engine temperature, battery, fuel use and fault codes, if you add a small OBD-II plug
 - Light by day and dark by night
 - An optional welcome voice when the car starts: the recorded one, your display's own voice, or your own recording
 - A page that installs and updates a few free apps for videos, music and file sharing
@@ -36,7 +37,7 @@ Jump to: [the developer options password](https://www.youtube.com/watch?v=Q1OTPQ
 
 ## Install
 
-You need a car display that runs Android 8.0 or newer. The layout adjusts to wide and upright screens of any size.
+You need a car display that runs Android 5.0 or newer. The layout adjusts to wide and upright screens of any size.
 Do this while parked. These are the basic steps. The [setup guide](https://carhome.bytanmay.com/setup) also covers USB, phone and computer.
 
 1. On the display, download the `.apk` file from [Releases](https://github.com/mrtanmaypandey/car-home/releases/latest), or copy it to a USB stick.
@@ -73,14 +74,29 @@ These are separate apps by other people, and Car Home contains none of their cod
 
 If you got one of them from another store, such as F-Droid, Android may refuse the update. Update it in that store, or remove it and install it here.
 
+### Engine data
+
+![Engine data](fastlane/metadata/android/en-US/images/phoneScreenshots/7-engine-data.png)
+
+With an ELM327 plug in the car's OBD-II socket, Car Home shows engine temperature, battery voltage, engine speed, load, fuel use, speed and fault codes. It warns you when the engine is too hot or the battery is low or not charging.
+
+1. Get an ELM327 plug with Wi-Fi or classic Bluetooth. Bluetooth LE plugs, often sold for iPhone, don't work.
+2. Plug it into the OBD-II socket, usually under the steering wheel, and turn on the ignition.
+3. Pair it in Android's Bluetooth settings, or join its Wi-Fi.
+4. In Car Home's Settings, open **Engine data** and choose the plug.
+
+After that, tap the car on the home screen to open the page. Car Home only reads. It never clears fault codes or changes anything in the car. Many small petrol cars don't report their fuel use. You can then choose your engine size, and Car Home estimates it.
+
+This is new, and I have tested it only with a simulated Wi-Fi plug, not in a real car. Some displays don't let apps use their Bluetooth, and then only a Wi-Fi plug can work. While the display is on the plug's Wi-Fi, it can't use another Wi-Fi network for internet.
+
 ### If something doesn't work
 
 - **"Song names" can't be switched on (Android 13 or newer):** open the display's Settings, then Apps, Car Home, the three-dot menu, and **Allow restricted settings**. Then try again.
-- **The display has no page for notification access:** connect a computer with adb and run
+- **The display has no page for notification access:** on Android 8.1 or newer, connect a computer with adb and run
   `adb shell cmd notification allow_listener carhome.launcher/app.carhome.launcher.MediaAccess`
 - **The old home screen keeps coming back:** some displays hide the choice. Try Settings, Apps, Default apps, Home app. With adb:
   `adb shell cmd package set-home-activity carhome.launcher/app.carhome.launcher.HomeActivity`
-- **Fuel figures don't show:** get Fuel Log from [its own project](https://github.com/mrtanmaypandey/fuel-log). Car Home can't read a copy from anywhere else.
+- **Fuel figures don't show:** get Fuel Log from [its own project](https://github.com/mrtanmaypandey/fuel-log). It needs Android 7.0 or newer. Car Home can't read a copy from anywhere else.
 - **Mute doesn't stop the FM radio or AUX:** on many displays those don't go through Android, so an app can't mute them. Android Auto also keeps playing on displays that don't let apps change the volume.
 - **The play sign is wrong during Android Auto:** in Open Headunit's settings, switch on **AA now playing on media session**. It also brings song names.
 - **Go back to the old home screen:** uninstall Car Home.

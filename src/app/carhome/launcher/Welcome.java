@@ -2,14 +2,12 @@ package app.carhome.launcher;
 
 import android.content.Context;
 import android.media.AudioAttributes;
-import android.media.AudioFocusRequest;
 import android.media.AudioManager;
 import android.media.MediaPlayer;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
-import android.provider.Settings;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
 import java.io.File;
@@ -27,7 +25,7 @@ final class Welcome {
     static int choice(Context c) { return Store.prefs(c).getInt("voice", OFF); }
 
     static void maybe(Context c) {
-        int boot = Settings.Global.getInt(c.getContentResolver(), Settings.Global.BOOT_COUNT, 0);
+        int boot = Old.boot(c);
         boolean heard = Store.prefs(c).getInt("boot", -1) == boot;
         Store.prefs(c).edit().putInt("boot", boot).apply();
         // Later than three minutes is not a startup: the app was just installed or restarted.
@@ -46,15 +44,15 @@ final class Welcome {
 
     /** failed runs when there is nothing on this display that can say it. */
     static void play(Context c, Runnable failed) {
-        AudioManager am = c.getSystemService(AudioManager.class);
+        AudioManager am = (AudioManager) c.getSystemService(Context.AUDIO_SERVICE);
         AudioAttributes a = new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build();
-        AudioFocusRequest f = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK).setAudioAttributes(a).build();
+        AudioManager.OnAudioFocusChangeListener f = change -> {};
         if (choice(c) == OWN || choice(c) == RECORDED) {
             int session = am.generateAudioSessionId();
             MediaPlayer p = choice(c) == OWN ? MediaPlayer.create(c, Uri.fromFile(file(c)), null, a, session) : MediaPlayer.create(c, R.raw.welcome, a, session);
             if (p == null) { if (failed != null) failed.run(); return; }
-            p.setOnCompletionListener(x -> { x.release(); playing = null; am.abandonAudioFocusRequest(f); });
-            am.requestAudioFocus(f);
+            p.setOnCompletionListener(x -> { x.release(); playing = null; am.abandonAudioFocus(f); });
+            am.requestAudioFocus(f, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK);
             playing = p;
             p.start();
             return;
@@ -70,13 +68,13 @@ final class Welcome {
             t[0].setAudioAttributes(a);
             t[0].setSpeechRate(.92f);
             t[0].setOnUtteranceProgressListener(new UtteranceProgressListener() {
-                private void end() { main.post(() -> { am.abandonAudioFocusRequest(f); t[0].shutdown(); }); }
+                private void end() { main.post(() -> { am.abandonAudioFocus(f); t[0].shutdown(); }); }
                 @Override public void onStart(String id) {}
                 @Override public void onDone(String id) { end(); }
                 @Override public void onError(String id) { end(); }
             });
-            am.requestAudioFocus(f);
-            if (t[0].speak(LINE, TextToSpeech.QUEUE_FLUSH, null, "welcome") != TextToSpeech.SUCCESS) { am.abandonAudioFocusRequest(f); t[0].shutdown(); }
+            am.requestAudioFocus(f, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK);
+            if (t[0].speak(LINE, TextToSpeech.QUEUE_FLUSH, null, "welcome") != TextToSpeech.SUCCESS) { am.abandonAudioFocus(f); t[0].shutdown(); }
         }));
     }
 }

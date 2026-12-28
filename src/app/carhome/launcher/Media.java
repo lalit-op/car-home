@@ -28,7 +28,7 @@ final class Media {
     private final MediaSessionManager.OnActiveSessionsChangedListener changed = this::watch;
 
     void start() {
-        MediaSessionManager m = c.getSystemService(MediaSessionManager.class);
+        MediaSessionManager m = (MediaSessionManager) c.getSystemService(Context.MEDIA_SESSION_SERVICE);
         ComponentName me = new ComponentName(c, MediaAccess.class);
         try {
             if (!listening) m.addOnActiveSessionsChangedListener(changed, me);
@@ -41,7 +41,7 @@ final class Media {
     }
 
     void stop() {
-        if (listening) c.getSystemService(MediaSessionManager.class).removeOnActiveSessionsChangedListener(changed);
+        if (listening) ((MediaSessionManager) c.getSystemService(Context.MEDIA_SESSION_SERVICE)).removeOnActiveSessionsChangedListener(changed);
         listening = false;
         watch(null);
     }
@@ -128,7 +128,7 @@ final class Media {
     boolean press(int key) {
         MediaController m = allowed ? current() : null;
         if (m == null) {
-            AudioManager a = c.getSystemService(AudioManager.class);
+            AudioManager a = (AudioManager) c.getSystemService(Context.AUDIO_SERVICE);
             boolean active = a.isMusicActive();
             a.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, key));
             a.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, key));
