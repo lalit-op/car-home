@@ -1,0 +1,2 @@
+# Swift Launcher
+Independent native Android launcher prototype. Android 8+, landscape, no third-party Android libraries. Map mode uses OpenStreetMap website in WebView and optional one-shot GPS centering; internet required. No turn-by-turn routing, offline maps or track metadata yet. Media buttons dispatch system media keys. Build with JDK 17, Android SDK 35 and Gradle 8.9: gradle :app:assembleDebug from swift/. APK size unverified. Do not operate controls while driving.

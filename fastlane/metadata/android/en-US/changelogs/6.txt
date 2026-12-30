@@ -1,3 +1,0 @@
-New: Settings has a Recommended apps page. It installs NewPipe, Metrolist, Auxio and LocalSend from their makers' own GitHub pages, and shows an Update button when there is a newer version.
-
-New: a recorded welcome voice in English. It is off until you choose it under Settings, Welcome voice.

@@ -1,3 +1,0 @@
-Car Home now runs on Android 5.0 and newer. Before, it needed 8.0.
-
-New: Engine data shows engine temperature, battery, fuel use and fault codes from an ELM327 OBD-II plug. It is off until you choose a plug, and it only reads from the car. Not tried with a real plug yet.

@@ -1,1 +1,0 @@
-Fixed: the welcome voice now also plays on displays that sleep while the car is off instead of restarting. It plays when the display wakes after ten minutes or more. It stays quiet after a short stop, while driving and when muted.
