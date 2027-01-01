@@ -1,0 +1,15 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:orientation="vertical" android:layout_width="match_parent"
+    android:layout_height="match_parent">
+    <LinearLayout android:baselineAligned="false" android:layout_width="match_parent" android:layout_height="0dp"
+        android:layout_weight="1" android:orientation="horizontal">
+        <LinearLayout android:id="@+id/player" android:orientation="vertical"
+            android:layout_width="0dp" android:layout_weight="30" android:layout_height="match_parent"/>
+        <LinearLayout android:id="@+id/drive" android:orientation="vertical"
+            android:layout_width="0dp" android:layout_weight="40" android:layout_height="match_parent"/>
+        <LinearLayout android:id="@+id/tools" android:orientation="vertical"
+            android:layout_width="0dp" android:layout_weight="30" android:layout_height="match_parent"/>
+    </LinearLayout>
+    <LinearLayout android:id="@+id/bar" android:orientation="horizontal"
+        android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="0.15"/>
+</LinearLayout>
